@@ -1,5 +1,21 @@
 # Decisões
 
+## 2026-10-17 — T0.3 fechada com 2 Shorts rápidos no dev
+
+**Contexto.** O aceite da T0.3 pede pelo menos 6 Shorts rápidos no dev. Com os 34 Shorts preenchidos
+pelo fundador, o conjunto todo tem 6 rápidos: 2 no dev, 2 no holdout e 2 no exame. Os outros
+critérios passam: 20 de dev completos, 16 com 2+ locutores (mínimo 8).
+
+**Decisão.** Seguir com o conjunto atual, sem incluir Shorts novos nem trocar splits.
+
+**Alternativas.** (1) Incluir 6–8 Shorts rápidos no dev. (2) Mover os rápidos do holdout e do exame
+para o dev, o que deixaria os dois sem o caso principal. Descartadas pelo fundador.
+
+**Risco.** Fala rápida com troca de locutor é o caso principal (CLAUDE.md), e o dev quase não o
+cobre. Escolhas de modelo nas Fases 1 e 2 podem favorecer fala média. Os resultados por estrato de
+velocidade devem ser lidos à parte, e a decisão é revista se o Portão 1 passar no dev e falhar nos
+rápidos do holdout.
+
 ## 2026-10-17 — Só componentes com uso comercial liberado (substitui a de 2026-10-12)
 
 **Contexto.** A pesquisa da Parte Um (`research/`) mostrou que os melhores TTS abertos no ranking cego
