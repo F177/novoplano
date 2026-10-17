@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts-40</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 980px; padding: 12px; background: #f6f6f6; color: #222; }
+  #painel { position: sticky; top: 0; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; z-index: 2; font-size: 14px; }
+  #painel b.ok { color: #2f855a; } #painel b.falta { color: #c05621; }
+  #filtros button { margin: 6px 4px 0 0; padding: 6px 10px; border-radius: 6px; border: 1px solid #999; background: #fff; }
+  #filtros button.on { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+  .card { display: flex; gap: 14px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin: 12px 0; }
+  .card.feito { border-left: 6px solid #2f855a; }
+  video { width: 260px; max-height: 460px; background: #000; border-radius: 6px; flex: none; }
+  .info { flex: 1; min-width: 0; }
+  .titulo { font-size: 13px; color: #555; word-break: break-all; margin-bottom: 6px; }
+  .campo { margin: 8px 0; } .campo span { display: inline-block; width: 90px; font-weight: 600; font-size: 14px; }
+  .campo button { padding: 8px 12px; margin: 2px; border-radius: 6px; border: 1px solid #999; background: #fff; font-size: 14px; }
+  .campo button.on { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+  .campo input { padding: 7px; width: 140px; font-size: 14px; }
+  .erro { color: #c53030; font-size: 13px; }
+  @media (max-width: 640px) { .card { flex-direction: column; } video { width: 100%; } }
+</style>
+</head>
+<body>
+<div id="painel"><div id="aceite"></div><div id="filtros"></div></div>
+<div id="lista"></div>
+<script>
+const D = __DATA__;
+const CAMPOS = [
+  ["locutores", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]]],
+  ["velocidade", [["lenta", "lenta"], ["media", "média"], ["rapida", "rápida"]]],
+  ["musica", [["nenhuma", "nenhuma"], ["baixa", "baixa"], ["alta", "alta"]]],
+  ["sotaque", [["americano", "americano"], ["britanico", "britânico"], ["australiano", "australiano"], ["nao nativo", "não nativo"]]],
+];
+let filtro = "dev";
+const completo = s => CAMPOS.every(([k]) => s[k] !== null && s[k] !== undefined);
+
+function painel(a) {
+  const c = (v, alvo) => `<b class="${v >= alvo ? "ok" : "falta"}">${v}</b>`;
+  document.getElementById("aceite").innerHTML =
+    `Dev: ${c(a.dev_completos, a.dev)}/${a.dev} completos · ${c(a.dev_multilocutor, 8)} com 2+ locutores (≥ 8) · ` +
+    `${c(a.dev_rapidos, 6)} rápidos (≥ 6) · Total: ${a.completos}/${a.total}`;
+  document.getElementById("filtros").innerHTML = [["dev", "Dev"], ["holdout", "Holdout"], ["exame", "Exame"], ["faltando", "Só incompletos"], ["todos", "Todos"]]
+    .map(([v, t]) => `<button class="${v === filtro ? "on" : ""}" data-f="${v}">${t}</button>`).join("");
+}
+
+function card(s) {
+  const campos = CAMPOS.map(([k, ops]) => {
+    const bts = ops.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("");
+    const outro = k === "sotaque" ? ` <input data-k="sotaque" placeholder="outro" value="${s.sotaque && !ops.some(([v]) => v === s.sotaque) ? s.sotaque : ""}">` : "";
+    return `<div class="campo"><span>${k}</span>${bts}${outro}</div>`;
+  }).join("");
+  return `<div class="card ${completo(s) ? "feito" : ""}" id="c-${s.id}">
+    <video controls playsinline preload="none" src="/video/${s.id}"></video>
+    <div class="info"><div class="titulo">${s.split} · ${s.estrato} · ${s.duracao_s}s · ${s.arquivo.split("/").pop()}</div>
+    ${campos}<div class="erro"></div></div></div>`;
+}
+
+function render() {
+  const lista = D.shorts.filter(s => filtro === "todos" || (filtro === "faltando" ? !completo(s) : s.split === filtro));
+  document.getElementById("lista").innerHTML = lista.map(card).join("") || "<p>Nada aqui.</p>";
+  painel(D.aceite);
+}
+
+async function gravar(id, campo, valor, el) {
+  const r = await fetch(`/short/${id}`, { method: "POST", body: JSON.stringify({ [campo]: valor }) });
+  const box = el.closest(".card");
+  if (!r.ok) { box.querySelector(".erro").textContent = await r.text(); return; }
+  const res = await r.json();
+  Object.assign(D.shorts.find(s => s.id === id), res.short);
+  D.aceite = res.aceite;
+  box.outerHTML = card(res.short);
+  painel(D.aceite);
+}
+
+document.body.addEventListener("click", e => {
+  const f = e.target.closest("[data-f]");
+  if (f) { filtro = f.dataset.f; render(); return; }
+  const b = e.target.closest("button[data-k]");
+  if (!b) return;
+  const id = b.closest(".card").id.slice(2);
+  const valor = b.dataset.k === "locutores" ? Number(b.dataset.v) : b.dataset.v;
+  gravar(id, b.dataset.k, valor, b);
+});
+document.body.addEventListener("change", e => {
+  const i = e.target.closest("input[data-k]");
+  if (i && i.value.trim()) gravar(i.closest(".card").id.slice(2), "sotaque", i.value.trim(), i);
+});
+render();
+</script>
+</body>
+</html>
