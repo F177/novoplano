@@ -116,7 +116,7 @@ Objetivo: as 13 etapas rodando de ponta a ponta, em lote, sem intervenção.
 **Aceite:** testes: Short de dois locutores → duas vozes distintas; mesmo canal em dois Shorts → mesmo elenco; troca manual sobrescreve e persiste.
 
 ### T2.4 — Tags de percepção e estilo por fala 🤝
-`workers/perceive.py`: emoção e intensidade (emotion2vec, se a licença passar na T0.2) e não-verbais (riso, grito, respiração) por fala. `casting.py` escolhe a referência de estilo da voz por fala a partir das tags. Não-verbais são marcados para manter o áudio original na mixagem.
+`workers/perceive.py`: emoção e intensidade (emotion2vec, só depois de ler a "model-license" e confirmar uso comercial livre) e não-verbais (riso, grito, respiração) por fala. `casting.py` escolhe a referência de estilo da voz por fala a partir das tags. Não-verbais são marcados para manter o áudio original na mixagem.
 
 **Aceite:** tags em todas as falas do dev. Você confere 30 falas: estilo escolhido condiz com o original em pelo menos 2 de cada 3.
 
@@ -165,7 +165,7 @@ Adapte `/ciclo`, os agentes e `judge_packet` ao formato de `report.json` por fal
 **Aceite:** `/ciclo avaliar` roda nos 20 de dev sem erro. Calibração do juiz refeita contra os rótulos da T3.1.
 
 ### T3.3 — LoRA pt-BR do TTS nas vozes da biblioteca 🤝
-Fine-tune do TTS escolhido nas vozes da biblioteca, com áudio delas e corpora de licença comercial verificada (por exemplo Common Voice pt e MLS Portuguese, após checagem na T0.2). Estimativa: 20–60 horas de GPU, cerca de US$ 10–40 num A40.
+Fine-tune do TTS escolhido nas vozes da biblioteca, com áudio delas e corpora de licença comercial verificada (por exemplo Common Voice pt e MLS Portuguese, após checar a licença de cada um). Estimativa: 20–60 horas de GPU, cerca de US$ 10–40 num A40.
 
 **Aceite:** vence o modelo base pela regra 15 de 20. CER não piora. Custo real anotado.
 

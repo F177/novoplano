@@ -30,7 +30,7 @@ Toda decisão nova entra em `docs/decisoes.md` com data, alternativas e evidênc
 - **2026-10-11 — Voz por biblioteca.** Cada locutor recebe uma voz da biblioteca própria por casting automático. Clonagem do locutor original fica fora do escopo até decisão explícita.
 - **2026-10-11 — A fala é a unidade.** Tradução, síntese e revisão acontecem por fala (linha de diálogo) com janela de tempo flexível, não por segmento delimitado por pausa.
 - **2026-10-11 — Short inteiro de uma vez.** Um contexto de LLM por Short, um elenco por Short, um solver de timing por Short.
-- **2026-10-12 — Licença não bloqueia, por enquanto.** O projeto é pessoal, privado e não comercial. Modelos e datasets com licença não comercial ou de pesquisa podem ser testados e adotados. A licença de cada um continua registrada, e antes de qualquer uso comercial todos os não comerciais são revistos e trocados.
+- **2026-10-17 — Só uso comercial liberado.** Modelos, pesos, datasets e bibliotecas só entram, inclusive em experimento, se a licença permitir uso comercial sem comprar licença. Não comercial, de pesquisa ou "mediante acordo" fica fora. Substitui a decisão de 2026-10-12.
 
 ## Invariantes de arquitetura (não viole sem me perguntar)
 
@@ -41,7 +41,7 @@ Toda decisão nova entra em `docs/decisoes.md` com data, alternativas e evidênc
 5. **Editar uma fala não altera as vizinhas automaticamente.** Mostre o impacto, não conserte sozinho.
 6. **`org_id` em toda tabela de domínio**, desde o primeiro dia. Toda query filtra por ele.
 7. **Nada de GPU ociosa fora de uso ativo.** Produção em RunPod Serverless (cobrança por segundo, escala a zero). Desenvolvimento em Pod via SSH, desligado ao fim de cada sessão. Shorts são processados em lote por carregamento de modelo.
-8. **Licença registrada, não bloqueante.** Todo modelo ou dataset adotado tem a licença anotada (nome, URL, comercial sim/não) na entrada de `docs/decisoes.md` que o adota. Não comercial é permitido enquanto o projeto for pessoal (decisão de 2026-10-12).
+8. **Licença comercial liberada e registrada.** Todo modelo, dataset ou biblioteca adotado tem licença que permite uso comercial sem comprar licença, anotada (nome, URL, condições como atribuição ou share-alike) na entrada de `docs/decisoes.md` que o adota (decisão de 2026-10-17).
 9. **Marca d'água em todo áudio gerado** antes de chegar a qualquer pessoa de fora. Nenhum caminho de export pula a marca.
 10. **`packages/` é puro**: sem rede, sem banco, sem framework. Recebe dados, devolve dados, testável sem GPU.
 11. **Idioma é dado** (`evals/languages/`, `evals/golden/en-<idioma>.json`, `TargetLanguage`). Nunca `if idioma == ...` em lógica compartilhada.
@@ -86,7 +86,7 @@ Modelos marcados "candidato" ainda não foram validados; a escolha final sai das
 
 **Paralelo:** separação junto com sondagem de vídeo; ASR, diarização e tags no stem de diálogo; roteiro junto com casting; todas as falas × candidatos na síntese e no crítico. **Sequencial:** timing depois de todas as falas escolhidas; mix depois do timing; render por último.
 
-**Licença não comercial ou que exige acordo (permitidos enquanto o projeto for pessoal; trocar antes de comercializar):** Fish Audio S2 Pro, pesos do Voxtral TTS, Hibiki-Zero, IndexTTS2/2.5, pesos do F5-TTS, XTTS-v2, pesos do Breeze TTS, AuK (pelo encoder Qwen2.5-Omni-3B).
+**Fora por licença (não comercial ou exige acordo; decisão de 2026-10-17):** Fish Audio S2 Pro, pesos do Voxtral TTS, Breeze TTS 2, Higgs Audio v3, OmniVoice, Hibiki-Zero, IndexTTS2/2.5, pesos do F5-TTS, XTTS-v2, AuK (pelo encoder Qwen2.5-Omni-3B), DiariZen, CrisperWhisper, CometKiwi, MMS. Pendentes de leitura da licença: emotion2vec, pesos do UTMOSv2 e do Audiobox Aesthetics.
 
 ## Biblioteca de vozes (elenco)
 

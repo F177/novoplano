@@ -1,6 +1,27 @@
 # Decisões
 
+## 2026-10-17 — Só componentes com uso comercial liberado (substitui a de 2026-10-12)
+
+**Contexto.** A pesquisa da Parte Um (`research/`) mostrou que os melhores TTS abertos no ranking cego
+são não comerciais, mas que há candidatos com licença permissiva para todas as etapas.
+
+**Decisão.** Modelos, pesos, datasets e bibliotecas só entram, inclusive em experimento, se a licença
+permitir uso comercial sem comprar licença (Apache-2.0, MIT, CC-BY, CC-BY-SA, OpenMDW, NVIDIA Open
+Model License e similares). Licença com condição relevante (share-alike, território, termos próprios)
+é anotada e revista caso a caso. Não comercial, de pesquisa ou "comercial mediante acordo" fica fora,
+também como braço de referência.
+
+**Alternativas.** (1) Manter a de 2026-10-12. (2) Usar não comercial só como teto de referência.
+Descartadas pelo fundador.
+
+**Efeito.** Saem: Fish Audio S2 Pro, Voxtral TTS, Breeze TTS 2, Higgs Audio v3, OmniVoice,
+IndexTTS2/2.5, pesos do F5-TTS, XTTS-v2, AuK, Hibiki-Zero, DiariZen, CrisperWhisper, CometKiwi, MMS.
+Pendentes de leitura da licença antes de uso: emotion2vec ("model-license"), pesos do UTMOSv2 e do
+Audiobox Aesthetics. Lista completa em `research/licensing_and_commercial_use.md`.
+
 ## 2026-10-12 — Licença não bloqueia enquanto o projeto for pessoal
+
+**Substituída pela decisão de 2026-10-17.**
 
 **Contexto.** O projeto é pessoal, privado e não comercial. A regra anterior (só licença
 comercial verificada) excluía modelos que podem ser os melhores para a qualidade.
