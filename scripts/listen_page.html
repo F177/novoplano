@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pares cegos</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 12px; background: #fafafa; color: #222; }
+  video { width: 100%; max-height: 42vh; background: #000; border-radius: 8px; }
+  h2 { font-size: 16px; margin: 14px 0 4px; }
+  .row { display: flex; gap: 8px; margin: 10px 0; }
+  .row button { flex: 1; padding: 14px 0; font-size: 16px; border-radius: 8px; border: 1px solid #999; background: #fff; }
+  .row button.on { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+  label { display: block; margin: 8px 0; font-size: 15px; }
+  select, input[type=text] { width: 100%; padding: 10px; font-size: 15px; box-sizing: border-box; }
+  #salvar { width: 100%; padding: 16px; font-size: 17px; border: 0; border-radius: 8px; background: #2f855a; color: #fff; margin-top: 12px; }
+  #erro { color: #c53030; }
+  details { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const D = __DATA__;
+let atual = D.pares.findIndex(p => !p.feito);
+const app = document.getElementById("app");
+
+function botoes(nome, opcoes) {
+  return `<div class="row" data-grupo="${nome}">` +
+    opcoes.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join("") + "</div>";
+}
+
+function render() {
+  if (atual < 0) { app.innerHTML = "<h2>Sessão completa. Pode fechar.</h2>"; return; }
+  const p = D.pares[atual];
+  const feitos = D.pares.filter(x => x.feito).length;
+  const orig = D.original ? `<details><summary>Original</summary><video controls playsinline preload="none" src="/media/${p.i}/o"></video></details>` : "";
+  app.innerHTML = `
+    <div>Par ${feitos + 1} de ${D.pares.length}</div>${orig}
+    <h2>Versão 1</h2><video controls playsinline preload="metadata" src="/media/${p.i}/1"></video>
+    <h2>Versão 2</h2><video controls playsinline preload="metadata" src="/media/${p.i}/2"></video>
+    <h2>Qual você prefere?</h2>${botoes("preferido", [["1", "1"], ["empate", "Empate"], ["2", "2"]])}
+    <h2>Publicaria a versão 1?</h2>${botoes("pub1", [["s", "Sim"], ["n", "Não"]])}
+    <h2>Publicaria a versão 2?</h2>${botoes("pub2", [["s", "Sim"], ["n", "Não"]])}
+    <div id="pior" hidden>
+      <h2>No pior lado</h2>
+      <label>Fala <span id="falas"></span></label>
+      <label>Motivo <select id="classe"><option value="">—</option>${D.classes.map(c => `<option>${c}</option>`).join("")}</select></label>
+    </div>
+    <div id="erro"></div><button id="salvar" type="button">Salvar e próximo</button>`;
+  const escolha = {};
+  app.querySelectorAll(".row").forEach(row => row.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    escolha[row.dataset.grupo] = b.dataset.v;
+    if (row.dataset.grupo === "preferido") pior(p, b.dataset.v);
+  }));
+  document.getElementById("salvar").onclick = () => salvar(p, escolha);
+}
+
+function pior(p, pref) {
+  const box = document.getElementById("pior");
+  box.hidden = pref === "empate";
+  if (box.hidden) return;
+  const falas = p.falas[pref === "1" ? "2" : "1"];
+  document.getElementById("falas").innerHTML = falas.length
+    ? `<select id="fala"><option value="">—</option>${falas.map(f => `<option value="${f.id}">${f.start.toFixed(1)}s ${f.text}</option>`).join("")}</select>`
+    : `<input id="fala" type="text" placeholder="tempo (ex.: 12s) ou trecho">`;
+}
+
+async function salvar(p, e) {
+  const erro = document.getElementById("erro");
+  if (!e.preferido || !e.pub1 || !e.pub2) { erro.textContent = "Marque a preferência e os dois 'publicaria'."; return; }
+  const fala = document.getElementById("fala"), classe = document.getElementById("classe");
+  const body = { preferido: e.preferido, publicaria: { "1": e.pub1 === "s", "2": e.pub2 === "s" },
+                 fala: fala ? fala.value : null, classe: classe ? classe.value : null };
+  const r = await fetch(`/rotulo/${p.i}`, { method: "POST", body: JSON.stringify(body) });
+  if (!r.ok) { erro.textContent = await r.text(); return; }
+  p.feito = true;
+  atual = D.pares.findIndex(x => !x.feito);
+  window.scrollTo(0, 0);
+  render();
+}
+render();
+</script>
+</body>
+</html>
