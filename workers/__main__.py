@@ -1,0 +1,127 @@
+"""Entrada dos workers de GPU: `python -m workers <subcomando>` no venv da etapa.
+
+    python -m workers smoke tts --out x.wav     # venv tts (Qwen3-TTS)
+    python -m workers smoke asr --audio x.wav   # venv asr (faster-whisper, whisperx, pyannote)
+    python -m workers smoke llm                 # venv llm (vLLM)
+
+Cada smoke imprime uma linha JSON com modelo, revisão, parâmetros e tempo, no formato do
+metadado de job (CLAUDE.md). Bibliotecas pesadas são importadas só dentro do subcomando.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from collections.abc import Callable
+from typing import Any
+
+SMOKE_TEXT_PT = "Fala, galera! Hoje a gente vai testar a dublagem."
+TTS_MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
+ASR_MODEL = "large-v3"
+LLM_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+
+
+def _report(venv: str, model: str, params: dict[str, Any], t0: float, **out: Any) -> None:
+    import torch
+
+    line = {"smoke": venv, "modelo": model, "parametros": params,
+            "segundos": round(time.perf_counter() - t0, 2), "torch": torch.__version__,
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None, **out}
+    print(json.dumps(line, ensure_ascii=False), flush=True)
+
+
+def smoke_tts(args: argparse.Namespace) -> None:
+    import soundfile as sf
+    import torch
+    from qwen_tts import Qwen3TTSModel
+
+    t0 = time.perf_counter()
+    params = {"speaker": "Ryan", "language": "Portuguese", "attn": "sdpa"}
+    model = Qwen3TTSModel.from_pretrained(TTS_MODEL, device_map="cuda:0", dtype=torch.bfloat16,
+                                          attn_implementation="sdpa")
+    wavs, sr = model.generate_custom_voice(text=SMOKE_TEXT_PT, language="Portuguese",
+                                           speaker="Ryan")
+    sf.write(args.out, wavs[0], sr)
+    _report("tts", TTS_MODEL, params, t0, sr=sr, duracao_s=round(len(wavs[0]) / sr, 2))
+
+
+def smoke_tts_chatterbox(args: argparse.Namespace) -> None:
+    import soundfile as sf
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+    t0 = time.perf_counter()
+    model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+    wav = model.generate(SMOKE_TEXT_PT, language_id="pt")
+    sf.write(args.out, wav.squeeze(0).cpu().numpy(), model.sr)
+    _report("tts-chatterbox", "ResembleAI/chatterbox (multilingual)", {"language_id": "pt"},
+            t0, sr=model.sr)
+
+
+def smoke_tts_voxcpm(args: argparse.Namespace) -> None:
+    import soundfile as sf
+    from voxcpm import VoxCPM
+
+    t0 = time.perf_counter()
+    model = VoxCPM.from_pretrained("openbmb/VoxCPM2")
+    wav = model.generate(text=SMOKE_TEXT_PT)
+    sr = model.tts_model.sample_rate
+    sf.write(args.out, wav, sr)
+    _report("tts-voxcpm", "openbmb/VoxCPM2", {}, t0, sr=sr)
+
+
+def smoke_asr(args: argparse.Namespace) -> None:
+    import pyannote.audio  # noqa: F401 (só confirma que importa)
+    import whisperx  # noqa: F401
+    from faster_whisper import WhisperModel
+
+    t0 = time.perf_counter()
+    params = {"compute_type": "float16", "language": "pt", "condition_on_previous_text": False}
+    model = WhisperModel(ASR_MODEL, device="cuda", compute_type="float16")
+    segments, _ = model.transcribe(args.audio, language="pt", condition_on_previous_text=False)
+    text = " ".join(s.text.strip() for s in segments)
+    if not text:
+        raise SystemExit("smoke asr: transcrição vazia")
+    _report("asr", f"faster-whisper {ASR_MODEL}", params, t0, texto=text)
+
+
+def smoke_llm(args: argparse.Namespace) -> None:
+    from vllm import LLM, SamplingParams
+
+    t0 = time.perf_counter()
+    params = {"temperature": 0.0, "max_tokens": 40, "gpu_memory_utilization": 0.3}
+    llm = LLM(LLM_MODEL, gpu_memory_utilization=0.3)
+    prompt = "Translate to Brazilian Portuguese, spoken register: What are you talking about?"
+    out = llm.generate([prompt], SamplingParams(temperature=0.0, max_tokens=40))
+    text = out[0].outputs[0].text.strip()
+    if not text:
+        raise SystemExit("smoke llm: resposta vazia")
+    _report("llm", LLM_MODEL, params, t0, resposta=text)
+
+
+SMOKES: dict[str, Callable[[argparse.Namespace], None]] = {
+    "tts": smoke_tts, "tts-chatterbox": smoke_tts_chatterbox, "tts-voxcpm": smoke_tts_voxcpm,
+    "asr": smoke_asr, "llm": smoke_llm,
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m workers")
+    sub = parser.add_subparsers(dest="comando", required=True)
+    smoke = sub.add_parser("smoke", help="teste rápido do venv")
+    smoke.add_argument("venv", choices=sorted(SMOKES))
+    smoke.add_argument("--out", default="/root/smoke.wav", help="wav de saída (TTS)")
+    smoke.add_argument("--audio", help="wav de entrada (ASR)")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
+    if args.venv == "asr" and not args.audio:
+        sys.exit("smoke asr precisa de --audio")
+    SMOKES[args.venv](args)
+
+
+if __name__ == "__main__":
+    main()

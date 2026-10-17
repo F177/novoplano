@@ -37,8 +37,8 @@ _DEFAULT_PYTHON_ASR = "/root/venvs/asr/bin/python"
 _DEFAULT_PYTHON_LLM = "/root/venvs/llm/bin/python"
 _DEFAULT_PYTHON_TTS = "/root/venvs/tts/bin/python"
 _DEFAULT_LD_LIBRARY_PATH_ASR = (
-    "/root/venvs/asr/lib/python3.11/site-packages/nvidia/cudnn/lib:"
-    "/root/venvs/asr/lib/python3.11/site-packages/nvidia/cublas/lib"
+    "/root/venvs/asr/lib/python3.12/site-packages/nvidia/cudnn/lib:"
+    "/root/venvs/asr/lib/python3.12/site-packages/nvidia/cublas/lib"
 )
 _DEFAULT_HF_HOME = "/workspace/hf_cache"
 
