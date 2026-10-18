@@ -1,5 +1,24 @@
 # Decisões
 
+## 2026-10-18 — Ambiente de GPU: vLLM 0.31 em build CUDA 12.9 e venvs extras do bake-off
+
+**Contexto.** O vLLM do PyPI (0.27 em diante) é compilado para CUDA 13 e exige driver ≥ 580. O Pod
+A40 do RunPod usado na T0.5 tem driver 570 (CUDA 12.8). O torch 2.13 não existe para CUDA 12.8.
+
+**Decisão.** O venv `llm` usa o wheel `vllm-0.31.0+cu129` da release do GitHub com torch, torchaudio,
+torchvision e torchcodec do índice cu129 do PyTorch; roda no driver 570 por compatibilidade de versão
+menor do CUDA 12. Os três TTS candidatos não cabem num venv (transformers 4.57.3 × 5.2 × torch 2.6),
+então Chatterbox e VoxCPM2 ganham venvs próprios (`tts-chatterbox`, `tts-voxcpm`), montados só com
+`--bakeoff`. O CLAUDE.md segue falando em três venvs de produção.
+
+**Alternativas.** (1) vLLM 0.26 (torch 2.11, cu128): o PyPI dele também é CUDA 13 e é anterior ao
+Qwen3.8-27B. (2) Exigir Pods com driver ≥ 580: restringe a escolha de máquina aqui e no Serverless.
+
+**Evidência.** `scripts/pod_setup.sh` do zero em 6 min 18 s; os 5 smokes passaram; locks em
+`scripts/pod_locks/`. Achados no caminho: faster-whisper 1.2.1 quebra com PyAV 19 (fixado
+`av==16.1.0`); `resemble-perth` precisa de `pkg_resources` (`setuptools<81`); o vLLM chama o `ninja`
+do venv, que precisa estar no PATH.
+
 ## 2026-10-18 — Vídeos fora da regra de licença; treino deixa de ser proibido
 
 **Decisão do fundador.** A regra de 2026-10-17 (só uso comercial liberado) vale para modelos, pesos,

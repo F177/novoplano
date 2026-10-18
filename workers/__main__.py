@@ -92,8 +92,9 @@ def smoke_llm(args: argparse.Namespace) -> None:
     t0 = time.perf_counter()
     params = {"temperature": 0.0, "max_tokens": 40, "gpu_memory_utilization": 0.3}
     llm = LLM(LLM_MODEL, gpu_memory_utilization=0.3)
-    prompt = "Translate to Brazilian Portuguese, spoken register: What are you talking about?"
-    out = llm.generate([prompt], SamplingParams(temperature=0.0, max_tokens=40))
+    messages = [{"role": "user", "content": "Translate to Brazilian Portuguese, spoken "
+                 "register. Reply with the translation only: What are you talking about?"}]
+    out = llm.chat(messages, SamplingParams(temperature=0.0, max_tokens=40))
     text = out[0].outputs[0].text.strip()
     if not text:
         raise SystemExit("smoke llm: resposta vazia")
