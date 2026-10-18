@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 SMOKE_TEXT_PT = "Fala, galera! Hoje a gente vai testar a dublagem."
@@ -114,14 +116,43 @@ def build_parser() -> argparse.ArgumentParser:
     smoke.add_argument("venv", choices=sorted(SMOKES))
     smoke.add_argument("--out", default="/root/smoke.wav", help="wav de saída (TTS)")
     smoke.add_argument("--audio", help="wav de entrada (ASR)")
+
+    tr = sub.add_parser("dev-transcribe", help="WhisperX + pyannote nos wavs (venv asr, T1.2)")
+    tr.add_argument("--audio-dir", required=True, type=Path)
+    tr.add_argument("--out", required=True, type=Path)
+
+    sc = sub.add_parser("script", help="roteiro por LLM via vLLM (venv llm, T1.2)")
+    sc.add_argument("--inputs", required=True, type=Path)
+    sc.add_argument("--out", required=True, type=Path)
+    sc.add_argument("--model", required=True)
+
+    op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
+    op.add_argument("--inputs", required=True, type=Path)
+    op.add_argument("--out", required=True, type=Path)
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.venv == "asr" and not args.audio:
-        sys.exit("smoke asr precisa de --audio")
-    SMOKES[args.venv](args)
+    if args.comando == "dev-transcribe":
+        from workers import transcribe_dev
+
+        token = os.environ.get("HF_TOKEN")
+        if not token:
+            sys.exit("dev-transcribe precisa de HF_TOKEN (termos do pyannote aceitos)")
+        transcribe_dev.run(sorted(args.audio_dir.glob("*.wav")), args.out, token)
+    elif args.comando == "script":
+        from workers import script_llm
+
+        script_llm.run(args.inputs, args.out, args.model)
+    elif args.comando == "opus":
+        from workers import opus_mt
+
+        opus_mt.run(args.inputs, args.out)
+    else:
+        if args.venv == "asr" and not args.audio:
+            sys.exit("smoke asr precisa de --audio")
+        SMOKES[args.venv](args)
 
 
 if __name__ == "__main__":
