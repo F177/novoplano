@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from packages.pipeline.lines import Line, Word
+from packages.pipeline.lines import Line, Word, build_lines, ends_sentence
 
 
 def _line(**overrides: object) -> Line:
@@ -55,3 +55,104 @@ def test_line_is_immutable() -> None:
     line = _line()
     with pytest.raises(ValidationError):
         line.source_text = "changed"  # type: ignore[misc]
+
+
+
+def _w(text: str, start: float, end: float, speaker: str) -> Word:
+    return Word(text=text, start=start, end=end, speaker=speaker)
+
+
+def _dialogue(gap: float) -> list[Word]:
+    """A: "Are you ready?" / B: "Yes." / A: "Then let's go", com `gap` s entre turnos."""
+    t = 0.5
+    words = []
+    for text, spk, dur in [("Are", "A", .2), ("you", "A", .2), ("ready?", "A", .4)]:
+        words.append(_w(text, t, t + dur, spk))
+        t += dur
+    t += gap
+    words.append(_w("Yes.", t, t + .3, "B"))
+    t += .3 + gap
+    for text, dur in [("Then", .2), ("let's", .2), ("go", .3)]:
+        words.append(_w(text, t, t + dur, "A"))
+        t += dur
+    return words
+
+
+def test_aba_dialogue_becomes_three_lines_with_yes_in_b() -> None:
+    lines = build_lines(_dialogue(gap=0.0))
+    assert [(ln.speaker, ln.source_text) for ln in lines] == [
+        ("A", "Are you ready?"), ("B", "Yes."), ("A", "Then let's go")]
+
+
+def test_short_line_is_never_merged() -> None:
+    lines = build_lines(_dialogue(gap=0.0))
+    assert lines[1].duration == pytest.approx(0.3)
+
+
+def test_no_line_crosses_a_speaker_change() -> None:
+    words = [_w("so", 0, .2, "A"), _w("wait", .2, .4, "B"), _w("what", .4, .6, "A"),
+             _w("now", .6, .8, "A")]
+    lines = build_lines(words)
+    assert [(ln.speaker, ln.source_text) for ln in lines] == [
+        ("A", "so"), ("B", "wait"), ("A", "what now")]
+    for ln in lines:
+        assert {w.speaker for w in ln.words} == {ln.speaker}
+
+
+def test_same_speaker_splits_at_sentence_end() -> None:
+    words = [_w("Hello.", 0, .4, "A"), _w("How", .5, .7, "A"), _w("are", .7, .8, "A"),
+             _w("you?", .8, 1.0, "A")]
+    assert [ln.source_text for ln in build_lines(words)] == ["Hello.", "How are you?"]
+
+
+def test_windows_without_pause_equal_the_lines() -> None:
+    lines = build_lines(_dialogue(gap=0.0))
+    for ln in lines[1:]:
+        assert ln.window_start == pytest.approx(ln.start)
+    for ln in lines[:-1]:
+        assert ln.window_end == pytest.approx(ln.end)
+
+
+def test_windows_with_pause_take_the_neighbouring_silence() -> None:
+    lines = build_lines(_dialogue(gap=0.6), audio_end=10.0)
+    a1, b, a2 = lines
+    assert a1.window_start == pytest.approx(0.0)
+    assert a1.window_end == pytest.approx(b.start)
+    assert (b.window_start, b.window_end) == (pytest.approx(a1.end), pytest.approx(a2.start))
+    assert a2.window_start == pytest.approx(b.end)
+    assert a2.window_end == pytest.approx(10.0)
+
+
+def test_last_window_ends_at_line_without_audio_end() -> None:
+    last = build_lines(_dialogue(gap=0.6))[-1]
+    assert last.window_end == pytest.approx(last.end)
+
+
+def test_overlapping_interjection_does_not_block_the_window() -> None:
+    words = [_w("I", 0, .2, "A"), _w("was", .2, .4, "A"), _w("saying.", .4, 1.0, "A"),
+             _w("Yeah.", .6, .8, "B"), _w("Next.", 2.0, 2.5, "A")]
+    a1, yeah, a2 = build_lines(words)
+    assert yeah.speaker == "B"
+    # O "Yeah." de B começa por cima de A: não encurta a janela de A, que vai até "Next.".
+    assert a1.window_end == pytest.approx(2.0)
+    assert a2.window_start == pytest.approx(1.0)
+
+
+def test_words_are_sorted_and_degenerate_times_are_fixed() -> None:
+    words = [_w("go.", 1.0, 1.0, "A"), _w("Ok.", 0.0, 0.5, "B")]
+    lines = build_lines(words)
+    assert [ln.source_text for ln in lines] == ["Ok.", "go."]
+    assert lines[1].end > lines[1].start
+
+
+def test_empty_input() -> None:
+    assert build_lines([]) == []
+
+
+@pytest.mark.parametrize(("token", "expected"), [
+    ("ready?", True), ("go!", True), ("done.", True), ('said."', True), ("wait…", True),
+    ("Mr.", False), ("Dr.", False), ("U.S.", False), ("e.g.", False), ("3.5", False),
+    ("ok", False), ("so,", False),
+])
+def test_ends_sentence(token: str, expected: bool) -> None:
+    assert ends_sentence(token) is expected
