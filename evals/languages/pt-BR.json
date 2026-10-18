@@ -10,5 +10,55 @@
       "quem", "quanto", "quanta", "quantos", "quantas", "como", "onde", "aonde", "quando",
       "qual", "quais", "cadê"
     ]
+  },
+  "roteiro": {
+    "nota": "Regras do roteiro (T1.2): entram no prompt e na validação automática. 'formas_proibidas', 'palavroes' e 'caracteres_proibidos' são regex sem diferenciar caixa. 'silabas_por_segundo' não calibrado: medir com o TTS escolhido (T1.5).",
+    "regras_prompt": [
+      "Escreva português brasileiro FALADO, como um criador brasileiro falaria no vídeo, não texto escrito nem legenda.",
+      "Use contrações da fala quando natural: 'tá', 'pra', 'cê', 'a gente'; próclise ('me dá'); imperativo do dia a dia ('liga', 'olha').",
+      "Nunca use abreviação de chat (q, vc, vcs, pq, tb, tbm, blz).",
+      "Palavrão, gíria e agressividade saem com a mesma força do original. Nunca suavize: 'bullshit' não vira 'besteira'.",
+      "Nunca use formas de Portugal (estás, rapariga, casa de banho, 'estar a fazer', autocarro, telemóvel).",
+      "Evite registro formal: 'lhe', 'conosco', ênclise ('dá-me'), 'Ouça', 'Aproximadamente'.",
+      "Mantenha nomes próprios, marcas e termos da lista exatamente como no original.",
+      "Pergunta continua pergunta, afirmação continua afirmação; quem fala com quem não muda.",
+      "Concordância de gênero pelo locutor e por quem se fala, usando o contexto do Short inteiro."
+    ],
+    "formas_proibidas": [
+      "\\bestás\\b",
+      "\\brapariga(s)?\\b",
+      "\\bcasa de banho\\b",
+      "\\bautocarro(s)?\\b",
+      "\\btelemóve(l|is)\\b",
+      "\\b(estou|estás|está|estamos|estão) a \\w+r\\b",
+      "\\bconvosco\\b",
+      "\\bvós\\b",
+      "\\bq\\b",
+      "\\bvcs?\\b",
+      "\\bpq\\b",
+      "\\btbm?\\b",
+      "\\bblz\\b"
+    ],
+    "caracteres_proibidos": "[\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uac00-\\ud7af]",
+    "palavroes": [
+      "\\bporra",
+      "\\bcaralh",
+      "\\bmerda",
+      "\\bput[ao]\\b",
+      "\\bputa\\b",
+      "\\bfod[aeiou]",
+      "\\bfud[ei]",
+      "\\bcacete",
+      "\\bbosta",
+      "\\bcu\\b",
+      "\\bdesgraç",
+      "\\barromb",
+      "\\bbabaca",
+      "\\botári",
+      "\\bfilho da puta",
+      "\\bvai se f",
+      "\\bpqp\\b"
+    ],
+    "silabas_por_segundo": 6.0
   }
 }

@@ -1,0 +1,18 @@
+{
+  "codigo": "en",
+  "nome": "inglês",
+  "nota": "Perfil do idioma de origem. 'palavroes' lista só palavrão forte, em regex sem diferenciar caixa: se a fala original tem um, toda variante do roteiro precisa ter palavrão do alvo (T1.2). Leves (damn, hell, crap) ficam fora para não exigir palavrão onde o original não tem força.",
+  "palavroes": [
+    "\\bfuck",
+    "\\bshit",
+    "\\bbullshit",
+    "\\bbitch",
+    "\\basshole",
+    "\\bmotherfuck",
+    "\\bdick\\b",
+    "\\bbastard",
+    "\\bgoddamn",
+    "\\bwtf\\b",
+    "\\bpiss(ed)? off"
+  ]
+}
