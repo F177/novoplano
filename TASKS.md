@@ -65,14 +65,16 @@ Objetivo: saber se o 0 de 5 vem do roteiro ou da voz, e escolher o LLM e o TTS c
 **Aceite:** fixtures sintéticas: diálogo A/B/A ("Are you ready?" / "Yes." / "Then let's go") vira 3 falas com "Yes." em B. Nenhuma fala atravessa troca de locutor. Testes das janelas com e sem pausa entre falas.
 
 ### T1.2 — Roteiro com LLM aberto 🤝
-`packages/pipeline/script.py` (prompt, esquema JSON, validação, reparo) e `workers/script_llm.py` (vLLM). Entrada: o Short inteiro em falas, com locutor, duração da janela e lista de nomes próprios. Saída por fala: três variantes pt-BR (curta, normal, solta) com sílabas estimadas por `packages/ptbr/syllables.py`, notas de entrega e marcas de "manter original" (nomes, interjeições). Regras no prompt e no perfil do idioma: pt-BR falado ("tá", "pra"), sem abreviação de chat, palavrão nunca suavizado, sem pt-PT.
+`packages/pipeline/script.py` (prompt, esquema JSON, validação, reparo) e `workers/script_llm.py` (vLLM). Entrada: o Short inteiro em falas, com locutor, duração da janela e lista de nomes próprios. Saída por fala: três variantes pt-BR (curta, normal, solta) com sílabas estimadas por `packages/ptbr/syllables.py`, notas de entrega e marcas de "manter original" (nomes, interjeições). Regras no prompt e no perfil do idioma: pt-BR falado ("tá", "pra"), sem abreviação de chat, palavrão nunca suavizado, sem pt-PT. A primeira fala do Short costuma começar no meio de uma palavra ou frase (corte proposital de engajamento): traduza o que dá para entender, sem completar o começo.
+
+Entrada provisória até a T2.2: `scripts/dev_transcribe.py` roda WhisperX + pyannote (venv `asr`) nos 20 de dev e grava palavras com locutor; `lines.py` monta as falas. Não é a T2.2: sem Parakeet, sem flags.
 
 Rode Gemma 4 31B e Qwen3.6/3.8-27B (quantizados para caber em 48 GB) nos 20 Shorts de dev.
 
-**Aceite:** 100% de JSON válido depois de no máximo um reparo. Zero caractere CJK. Nomes próprios da lista preservados em todas as variantes. Teste com 10 frases de palavrão: nenhuma suavizada. Tempo e GPU por Short anotados.
+**Aceite:** 100% de JSON válido depois de no máximo um reparo. Zero caractere CJK. Nomes próprios da lista preservados em todas as variantes. Teste com 10 frases de palavrão: nenhuma suavizada. Teste com primeira fala cortada no meio da palavra: nenhuma variante inventa o começo. Tempo e GPU por Short anotados.
 
 ### T1.3 — Teste cego de roteiro 👤
-Leia os roteiros contra o vídeo original, sem saber a origem: LLM A × OPUS-MT, LLM B × OPUS-MT, A × B. As traduções OPUS-MT vêm do repo anterior.
+Leia os roteiros contra o vídeo original, sem saber a origem: LLM A × OPUS-MT, LLM B × OPUS-MT, A × B. O braço OPUS-MT é refeito sobre as mesmas falas dos 20 de dev (mesmo modelo `opus-mt-tc-big-en-pt` e tag `>>pob<<` do repo anterior), porque o repo anterior só traduziu 5 Shorts e por segmento.
 
 **Aceite:** modelo de roteiro escolhido pela regra 15 de 20 e registrado em `docs/decisoes.md`. Se nenhum LLM vencer o OPUS-MT, pare e me avise antes de seguir.
 
@@ -106,7 +108,7 @@ Objetivo: as 13 etapas rodando de ponta a ponta, em lote, sem intervenção.
 **Aceite:** menos palavras vazadas que o `htdemucs` no total do dev. Sua escuta confirma.
 
 ### T2.2 — ASR, diarização e flags 🤝
-`workers/transcribe.py` (Parakeet-TDT-0.6B-v3, com WhisperX como segunda opinião) e `workers/diarize.py` (pyannote Community-1), ambos sobre o stem de diálogo. Flags: discordância entre os dois ASR acima de um limiar, palavra dentro de silêncio do VAD (alucinação), sobreposição de fala.
+`workers/transcribe.py` (Parakeet-TDT-0.6B-v3, com WhisperX como segunda opinião) e `workers/diarize.py` (pyannote Community-1), ambos sobre o stem de diálogo. Flags: discordância entre os dois ASR acima de um limiar, palavra dentro de silêncio do VAD (alucinação), sobreposição de fala, primeira palavra parcial (fala já em curso nos primeiros ~100 ms do Short: o começo costuma ser cortado de propósito, e o ASR pode adivinhar a palavra).
 
 **Aceite:** roda nos 20 de dev. Cada flag tem teste positivo e negativo com fixture sintética. Limiares marcados "não calibrado".
 
@@ -131,12 +133,12 @@ Objetivo: as 13 etapas rodando de ponta a ponta, em lote, sem intervenção.
 **Aceite:** testes unitários com sinais sintéticos. Teste de mutação: áudio cortado no meio, ruído forte e frase colada duas vezes disparam as flags certas.
 
 ### T2.7 — Solver de timing 🤖
-`packages/pipeline/timing.py`: posiciona todas as falas do Short de uma vez. Restrições: ordem preservada, sem sobreposição do mesmo locutor, janela respeitada, stretch ≤ ±12% (rubberband com preservação de formantes). Inviável → pede a variante curta → flag.
+`packages/pipeline/timing.py`: posiciona todas as falas do Short de uma vez. Restrições: ordem preservada, sem sobreposição do mesmo locutor, janela respeitada, stretch ≤ ±12% (rubberband com preservação de formantes). Inviável → pede a variante curta → flag. A primeira fala do Short entra colada no zero quando o original já começa falando: sem atraso, para preservar o gancho do corte inicial.
 
 **Aceite:** testes de propriedade: nunca há sobreposição do mesmo locutor, nunca há corte, ordem sempre preservada. Zero segundo de fala cortada nos fixtures, incluindo diálogo rápido de três trocas por segundo.
 
 ### T2.8 — Mixagem com ambiência e marca d'água 🤝
-`packages/pipeline/mix.py` + `workers/watermark.py`: nível casado com o original por locutor, EQ e reverb estimados do stem de diálogo, não-verbais originais restaurados, M&E por baixo, −14 LUFS e −1 dBTP. Marca d'água inaudível em todo áudio gerado.
+`packages/pipeline/mix.py` + `workers/watermark.py`: nível casado com o original por locutor, EQ e reverb estimados do stem de diálogo, não-verbais originais restaurados, M&E por baixo, −14 LUFS e −1 dBTP. Marca d'água inaudível em todo áudio gerado. Sem fade-in perceptível no início do Short (no máximo alguns milissegundos, contra estalo): o corte inicial é proposital.
 
 **Aceite:** testes de loudness e pico. Marca detectável depois da recompressão AAC do remux. Sua escuta em 5 Shorts: sem inglês no fundo, sem clique nas bordas, a voz parece estar na mesma sala.
 
