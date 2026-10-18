@@ -16,6 +16,7 @@ from packages.pipeline.lines import Line
 from packages.pipeline.script import (
     TargetLanguage,
     build_messages,
+    hard_problems,
     repair_messages,
     review,
     syllable_counts,
@@ -47,7 +48,8 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
     out_dir.mkdir(parents=True, exist_ok=True)
 
     t0 = time.perf_counter()
-    llm = LLM(model, max_model_len=max_model_len, gpu_memory_utilization=0.9)
+    # Lote de um Short por sequência: 32 basta e cabe no cache dos modelos híbridos (Qwen3.8).
+    llm = LLM(model, max_model_len=max_model_len, gpu_memory_utilization=0.9, max_num_seqs=32)
     load_s = time.perf_counter() - t0
     params = SamplingParams(**SAMPLING)
     revision = HfApi().model_info(model).sha
@@ -69,12 +71,13 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
             script, problems = review(raw, it["lines"], it["proper_nouns"], target,
                                       source_profanity)
             state[i]["attempts"].append({"raw": raw, "problems": [str(p) for p in problems],
+                                         "hard": [str(p) for p in hard_problems(problems)],
                                          "tokens_out": len(out.outputs[0].token_ids),
                                          "lote_s": round(batch_s, 2)})
             if script is not None:
                 state[i]["script"] = script
-            if problems and attempt == 0:
-                convs[i] = repair_messages(convs[i], raw, problems)
+            if hard_problems(problems) and attempt == 0:
+                convs[i] = repair_messages(convs[i], raw, hard_problems(problems))
                 retry.append(i)
         pending = retry
         if not pending:
@@ -85,15 +88,16 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
         record = {
             "short": it["short"],
             "model": {"nome": model, "revisao": revision, "parametros": SAMPLING,
-                      "max_model_len": max_model_len, "carga_s": round(load_s, 2)},
+                      "max_model_len": max_model_len, "max_num_seqs": 32,
+                      "carga_s": round(load_s, 2)},
             "attempts": st["attempts"],
             "script": script.model_dump() if script else None,
             "syllables": syllable_counts(script, count_syllables) if script else None,
-            "ok": bool(script) and not st["attempts"][-1]["problems"],
+            "ok": bool(script) and not st["attempts"][-1]["hard"],
         }
         (out_dir / f"{it['short']}.script.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
-    ok = sum(1 for st in state if st["script"] and not st["attempts"][-1]["problems"])
+    ok = sum(1 for st in state if st["script"] and not st["attempts"][-1]["hard"])
     print(json.dumps({"modelo": model, "shorts": len(items), "ok": ok,
                       "reparos": sum(len(st["attempts"]) - 1 for st in state),
                       "segundos_total": round(time.perf_counter() - t0, 2)}), flush=True)

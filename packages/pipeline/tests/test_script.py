@@ -12,6 +12,7 @@ from packages.pipeline.script import (
     check_script,
     extract_json,
     extract_proper_nouns,
+    hard_problems,
     parse_script,
     repair_messages,
     review,
@@ -175,3 +176,17 @@ def test_syllable_counts_use_the_target_counter() -> None:
     counts = syllable_counts(GOOD, count_syllables)
     assert counts["l0000"]["normal"] == count_syllables("Do que cê tá falando?")
     assert set(counts["l0001"]) == {"short", "normal", "loose"}
+
+
+def test_possessives_and_common_capitalized_words_are_not_names() -> None:
+    lines = [_line(0, "That was Sean's car, no. Everyone's here, so God's plan.")]
+    assert extract_proper_nouns(lines) == ["Sean"]
+
+
+def test_name_problems_are_warnings_but_profanity_is_hard() -> None:
+    lines = [_line(0, "Sean said this is bullshit.")]
+    script = _script(("l0000", "Ele disse que é palhaçada.", "O Sean disse que é uma merda.",
+                      "O Sean falou que é uma merda."))
+    problems = check_script(script, lines, ["Sean"], PT, EN_PROFANITY)
+    assert {p.kind for p in problems} == {"nome", "palavrao"}
+    assert {p.kind for p in hard_problems(problems)} == {"palavrao"}

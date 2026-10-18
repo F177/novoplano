@@ -132,6 +132,7 @@ def cmd_script(args: argparse.Namespace) -> None:
     tag = _model_tag(args.model)
     _run_in_venv(config, "llm", f"script --inputs {REMOTE}/lines --out {REMOTE}/script/{tag} "
                  f"--model {shlex.quote(args.model)}", {})
+    (WORK / "script").mkdir(parents=True, exist_ok=True)
     download_from_pod(config, f"{REMOTE}/script/{tag}", str(WORK / "script" / tag))
 
 

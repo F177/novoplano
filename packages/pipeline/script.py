@@ -23,7 +23,12 @@ from packages.pipeline.lines import Line, ends_sentence
 
 VARIANTS = ("short", "normal", "loose")
 # Pronomes e contrações que começam com maiúscula sem ser nome próprio.
-_NOT_NAMES = frozenset({"i", "i'm", "i've", "i'll", "i'd", "ok", "okay", "oh", "yeah"})
+_NOT_NAMES = frozenset({"i", "i'm", "i've", "i'll", "i'd", "ok", "okay", "oh", "yeah", "no",
+                        "so", "yes", "everyone", "everybody", "god", "lord", "sir", "mom",
+                        "dad", "bro", "dude", "man", "guys"})
+# Avisos: registrados para a leitura humana, mas não pedem reparo nem reprovam o roteiro. Nome
+# sai da heurística de maiúsculas e às vezes deve ser traduzido ("United States").
+SOFT_KINDS = frozenset({"nome"})
 _TOKEN_STRIP = "\"'“”‘’()[]{}.,!?;:…-—"
 
 
@@ -110,7 +115,7 @@ def extract_proper_nouns(lines: Sequence[Line]) -> list[str]:
     for line in lines:
         tokens = line.source_text.split()
         for i, raw in enumerate(tokens):
-            word = raw.strip(_TOKEN_STRIP)
+            word = re.sub(r"['’]s$", "", raw.strip(_TOKEN_STRIP))  # possessivo: "Sean's"
             starts_sentence = i == 0 or ends_sentence(tokens[i - 1])
             if word[:1].isupper() and word.lower() not in _NOT_NAMES and (
                     run or not starts_sentence):
@@ -204,6 +209,11 @@ def check_script(script: ShortScript, lines: Sequence[Line], proper_nouns: Seque
                                            for p in target.profanity):
                 problems.append(Problem(line.id, "palavrao", f"{variant} suavizou: {text!r}"))
     return problems
+
+
+def hard_problems(problems: Sequence[Problem]) -> list[Problem]:
+    """Problemas que pedem reparo e reprovam o roteiro (exclui os avisos de SOFT_KINDS)."""
+    return [p for p in problems if p.kind not in SOFT_KINDS]
 
 
 def review(raw: str, lines: Sequence[Line], proper_nouns: Sequence[str],
