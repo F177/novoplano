@@ -30,7 +30,7 @@ Toda decisão nova entra em `docs/decisoes.md` com data, alternativas e evidênc
 - **2026-10-11 — Voz por biblioteca.** Cada locutor recebe uma voz da biblioteca própria por casting automático. Clonagem do locutor original fica fora do escopo até decisão explícita.
 - **2026-10-11 — A fala é a unidade.** Tradução, síntese e revisão acontecem por fala (linha de diálogo) com janela de tempo flexível, não por segmento delimitado por pausa.
 - **2026-10-11 — Short inteiro de uma vez.** Um contexto de LLM por Short, um elenco por Short, um solver de timing por Short.
-- **2026-10-17 — Só uso comercial liberado.** Modelos, pesos, datasets e bibliotecas só entram, inclusive em experimento, se a licença permitir uso comercial sem comprar licença. Não comercial, de pesquisa ou "mediante acordo" fica fora. Substitui a decisão de 2026-10-12.
+- **2026-10-17 — Só uso comercial liberado.** Modelos, pesos, datasets e bibliotecas só entram, inclusive em experimento, se a licença permitir uso comercial sem comprar licença. Não comercial, de pesquisa ou "mediante acordo" fica fora. Substitui a decisão de 2026-10-12. Regra nao valida para videos, videos podem todos.
 
 ## Invariantes de arquitetura (não viole sem me perguntar)
 
@@ -190,7 +190,6 @@ Estas coisas vão parecer urgentes. Não são. Não implemente sem eu pedir expl
 - Editor detalhado por fala antes do Portão 2 (só revisão rápida)
 - App mobile, API pública, webhooks, integrações
 - Gestão de times, papéis, permissões granulares
-- Treino de modelo grande, modelo de áudio-linguagem próprio, ou qualquer treino com filmes e dublagens sem licença
 - Dashboard de analytics além do básico
 
 ## Convenções

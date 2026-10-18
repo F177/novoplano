@@ -1,5 +1,19 @@
 # Decisões
 
+## 2026-10-18 — Vídeos fora da regra de licença; treino deixa de ser proibido
+
+**Decisão do fundador.** A regra de 2026-10-17 (só uso comercial liberado) vale para modelos, pesos,
+datasets e bibliotecas, **não para vídeos**: qualquer vídeo pode ser usado. Sai do CLAUDE.md o item
+"Treino de modelo grande, modelo de áudio-linguagem próprio, ou qualquer treino com filmes e dublagens
+sem licença" da lista do que não construir.
+
+**Efeito.** Vídeos de qualquer origem, inclusive com legenda ou dublagem pt-BR de terceiros, podem
+entrar em teste e em treino (por exemplo, a destilação por modelo professor discutida em 2026-10-17). Treino
+continua exigindo tarefa no `TASKS.md`.
+
+**Risco registrado.** Direito autoral sobre as traduções e dublagens de terceiros e os termos do
+YouTube não mudam com esta decisão; o risco jurídico e de reputação fica com o projeto.
+
 ## 2026-10-17 — T0.3 fechada com 2 Shorts rápidos no dev
 
 **Contexto.** O aceite da T0.3 pede pelo menos 6 Shorts rápidos no dev. Com os 34 Shorts preenchidos
