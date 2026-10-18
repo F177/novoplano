@@ -131,7 +131,9 @@ def cmd_script(args: argparse.Namespace) -> None:
     upload_to_pod(config, str(WORK / "lines"), f"{REMOTE}/lines")
     tag = _model_tag(args.model)
     _run_in_venv(config, "llm", f"script --inputs {REMOTE}/lines --out {REMOTE}/script/{tag} "
-                 f"--model {shlex.quote(args.model)}", {})
+                 f"--model {shlex.quote(args.model)} --kv-cache-dtype {args.kv_cache_dtype} "
+                 f"--gpu-memory-utilization {args.gpu_memory_utilization} "
+                 f"--max-model-len {args.max_model_len}", {})
     (WORK / "script").mkdir(parents=True, exist_ok=True)
     download_from_pod(config, f"{REMOTE}/script/{tag}", str(WORK / "script" / tag))
 
@@ -149,7 +151,11 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name in ("prepare", "transcribe", "lines", "opus"):
         sub.add_parser(name)
-    sub.add_parser("script").add_argument("--model", required=True)
+    sc = sub.add_parser("script")
+    sc.add_argument("--model", required=True)
+    sc.add_argument("--kv-cache-dtype", default="auto", help="fp8 dobra o contexto que cabe")
+    sc.add_argument("--gpu-memory-utilization", type=float, default=0.9)
+    sc.add_argument("--max-model-len", type=int, default=16384)
     args = parser.parse_args(argv)
     {"prepare": cmd_prepare, "transcribe": cmd_transcribe, "lines": cmd_lines,
      "script": cmd_script, "opus": cmd_opus}[args.cmd](args)

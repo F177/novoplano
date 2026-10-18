@@ -37,7 +37,8 @@ def _load_inputs(inputs_dir: Path) -> list[dict[str, Any]]:
 
 
 def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
-        max_model_len: int = 16384) -> None:
+        max_model_len: int = 16384, kv_cache_dtype: str = "auto",
+        gpu_memory_utilization: float = 0.9) -> None:
     from huggingface_hub import HfApi
     from vllm import LLM, SamplingParams
 
@@ -49,9 +50,9 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
 
     t0 = time.perf_counter()
     # Lote de um Short por sequência: 32 basta e cabe no cache dos modelos híbridos (Qwen3.8).
-    llm = LLM(model, max_model_len=max_model_len, gpu_memory_utilization=0.9, max_num_seqs=32)
+    llm = LLM(model, max_model_len=max_model_len, gpu_memory_utilization=gpu_memory_utilization,
+              max_num_seqs=32, kv_cache_dtype=kv_cache_dtype)
     load_s = time.perf_counter() - t0
-    params = SamplingParams(**SAMPLING)
     revision = HfApi().model_info(model).sha
     chat_kwargs = {"chat_template_kwargs": {"enable_thinking": False}}
 
@@ -62,7 +63,17 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
     pending = list(range(len(items)))
     for attempt in range(2):  # resposta + no máximo um reparo
         t1 = time.perf_counter()
-        outs = llm.chat([convs[i] for i in pending], params, **chat_kwargs)
+        # Limite de saída por pedido: o que sobra do contexto depois do prompt. Se não sobra o
+        # bastante, a resposta sai truncada e conta como falha ("não coube").
+        tokenizer = llm.get_tokenizer()
+        per_request = []
+        for i in pending:
+            prompt_len = len(tokenizer.apply_chat_template(
+                convs[i], tokenize=True, add_generation_prompt=True,
+                **chat_kwargs["chat_template_kwargs"]))
+            room = max(1, min(SAMPLING["max_tokens"], max_model_len - prompt_len - 8))
+            per_request.append(SamplingParams(**{**SAMPLING, "max_tokens": room}))
+        outs = llm.chat([convs[i] for i in pending], per_request, **chat_kwargs)
         batch_s = time.perf_counter() - t1
         retry = []
         for i, out in zip(pending, outs, strict=True):
@@ -89,6 +100,8 @@ def run(inputs_dir: Path, out_dir: Path, model: str, target_code: str = "pt-BR",
             "short": it["short"],
             "model": {"nome": model, "revisao": revision, "parametros": SAMPLING,
                       "max_model_len": max_model_len, "max_num_seqs": 32,
+                      "kv_cache_dtype": kv_cache_dtype,
+                      "gpu_memory_utilization": gpu_memory_utilization,
                       "carga_s": round(load_s, 2)},
             "attempts": st["attempts"],
             "script": script.model_dump() if script else None,

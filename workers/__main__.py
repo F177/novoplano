@@ -125,6 +125,9 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--inputs", required=True, type=Path)
     sc.add_argument("--out", required=True, type=Path)
     sc.add_argument("--model", required=True)
+    sc.add_argument("--kv-cache-dtype", default="auto")
+    sc.add_argument("--max-model-len", type=int, default=16384)
+    sc.add_argument("--gpu-memory-utilization", type=float, default=0.9)
 
     op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
     op.add_argument("--inputs", required=True, type=Path)
@@ -144,7 +147,9 @@ def main(argv: list[str] | None = None) -> None:
     elif args.comando == "script":
         from workers import script_llm
 
-        script_llm.run(args.inputs, args.out, args.model)
+        script_llm.run(args.inputs, args.out, args.model, kv_cache_dtype=args.kv_cache_dtype,
+                       gpu_memory_utilization=args.gpu_memory_utilization,
+                       max_model_len=args.max_model_len)
     elif args.comando == "opus":
         from workers import opus_mt
 
