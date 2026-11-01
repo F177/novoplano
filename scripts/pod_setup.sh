@@ -34,7 +34,10 @@ mkdir -p "$VENVS" "$LOCKS" "$HF_HOME" /root/setup_logs
 
 command -v uv >/dev/null || pip install -q uv
 # qwen-tts avisa "SoX could not be found" sem o binário do sistema.
-command -v sox >/dev/null || { apt-get update -qq && apt-get install -y -qq sox >/dev/null; }
+# ffmpeg: remux da dublagem (fatia T1.2b, depois render T2.9).
+for bin in sox ffmpeg; do
+  command -v "$bin" >/dev/null || { apt-get update -qq && apt-get install -y -qq "$bin" >/dev/null; }
+done
 
 install_venv() {  # nome, depois os pacotes de topo (usados só sem lock)
   local name=$1; shift
@@ -57,13 +60,15 @@ install_venv() {  # nome, depois os pacotes de topo (usados só sem lock)
 
 setup_asr() {
   install_venv asr torch==2.8.0 torchaudio==2.8.0 whisperx==3.8.6 faster-whisper==1.2.1 \
-    av==16.1.0 pyannote.audio==4.0.7 soundfile
+    av==16.1.0 pyannote.audio==4.0.7 demucs==4.1.0 soundfile
 }
 setup_llm() {
   EXTRA_INDEX=$CU129 install_venv llm "vllm @ $VLLM_CU129" torch==2.13.0+cu129 \
     torchaudio==2.11.0+cu129 torchvision==0.28.0+cu129 torchcodec==0.16.0+cu129
 }
-setup_tts() { install_venv tts torch==2.9.1 torchaudio==2.9.1 qwen-tts==0.1.1 soundfile; }
+setup_tts() {
+  install_venv tts torch==2.9.1 torchaudio==2.9.1 qwen-tts==0.1.1 audioseal==0.2.0 soundfile
+}
 # resemble-perth (marca PerTh do Chatterbox) importa pkg_resources, que vem do setuptools.
 setup_tts_chatterbox() {
   install_venv tts-chatterbox chatterbox-tts==0.1.7 "setuptools<81" soundfile

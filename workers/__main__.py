@@ -129,6 +129,15 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--max-model-len", type=int, default=16384)
     sc.add_argument("--gpu-memory-utilization", type=float, default=0.9)
 
+    sp = sub.add_parser("separate-dev", help="htdemucs provisório (venv asr, T1.2b)")
+    sp.add_argument("--audio-dir", required=True, type=Path)
+    sp.add_argument("--out", required=True, type=Path)
+
+    sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
+    sd.add_argument("--work", required=True, type=Path)
+    sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
+    sd.add_argument("--out", required=True, type=Path)
+
     op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
     op.add_argument("--inputs", required=True, type=Path)
     op.add_argument("--out", required=True, type=Path)
@@ -150,6 +159,14 @@ def main(argv: list[str] | None = None) -> None:
         script_llm.run(args.inputs, args.out, args.model, kv_cache_dtype=args.kv_cache_dtype,
                        gpu_memory_utilization=args.gpu_memory_utilization,
                        max_model_len=args.max_model_len)
+    elif args.comando == "separate-dev":
+        from workers import separate_dev
+
+        separate_dev.run(args.audio_dir, args.out)
+    elif args.comando == "slice-dub":
+        from workers import slice_dub
+
+        slice_dub.run(args.work, args.script, args.out)
     elif args.comando == "opus":
         from workers import opus_mt
 
