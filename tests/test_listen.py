@@ -59,24 +59,24 @@ PAIR = {"par": 3, "short": "s03", "esquerda": "B", "direita": "A",
 
 
 def test_label_maps_page_sides_to_versions() -> None:
-    rec = label_record("t", PAIR, {"preferido": "1", "publicaria": {"1": True, "2": False},
+    rec = label_record("t", PAIR, {"preferido": "1", "publicaria": {"1": "direto", "2": "nao"},
                                    "fala": "L4", "classe": "timing.ritmo"}, CLASSES)
     assert rec["preferido"] == "B"
-    assert rec["publicaria"] == {"B": True, "A": False}
+    assert rec["publicaria"] == {"B": "direto", "A": "nao"}
     assert rec["pior"] == {"versao": "A", "fala": "L4", "classe": "timing.ritmo"}
 
 
 def test_tie_has_no_worst_side() -> None:
     rec = label_record("t", PAIR, {"preferido": "empate",
-                                   "publicaria": {"1": False, "2": False}}, CLASSES)
+                                   "publicaria": {"1": "nao", "2": "revisao"}}, CLASSES)
     assert rec["preferido"] == "empate" and rec["pior"] is None
 
 
 @pytest.mark.parametrize("payload", [
-    {"preferido": "3", "publicaria": {"1": True, "2": True}},
-    {"preferido": "1", "publicaria": {"1": True}},
+    {"preferido": "3", "publicaria": {"1": "direto", "2": "direto"}},
+    {"preferido": "1", "publicaria": {"1": "direto"}},
     {"preferido": "1", "publicaria": {"1": True, "2": "sim"}},
-    {"preferido": "2", "publicaria": {"1": True, "2": True}, "classe": "inventada"},
+    {"preferido": "2", "publicaria": {"1": "nao", "2": "nao"}, "classe": "inventada"},
 ])
 def test_invalid_labels_are_rejected(payload: dict) -> None:
     with pytest.raises(ValueError):
@@ -102,7 +102,7 @@ def test_session_resumes_from_mapping_and_labels(tmp_path: Path) -> None:
             (dirs[name] / f"{s}.mp4").write_bytes(b"x")
     out = tmp_path / "out"
     first = Session("t", dirs, None, out, seed=5)
-    first.save(0, {"preferido": "empate", "publicaria": {"1": True, "2": True}})
+    first.save(0, {"preferido": "empate", "publicaria": {"1": "revisao", "2": "revisao"}})
     again = Session("t", dirs, None, out, seed=999)
     assert again.pairs == first.pairs
     assert again.done() == {first.pairs[0]["par"]}

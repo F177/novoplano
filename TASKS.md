@@ -44,7 +44,7 @@ Estratos para os 40: entrevista/podcast 6, streamer/gaming 5, reação/comentár
 **Aceite:** 20 Shorts de dev com direito registrado, incluindo os 5 já rotulados. Pelo menos 8 com dois ou mais locutores e 6 rápidos. Holdout e exame podem ser completados até o Portão 1.
 
 ### T0.4 — Escuta cega em pares 🤖
-`scripts/listen.py`, escrito do zero sobre Short e `Line` (o do repo anterior serve só de referência para o servidor local e a página), com o modo `pares`: duas versões do mesmo Short em ordem aleatória, nomes escondidos, um par duplicado oculto por sessão, rótulos em JSONL (preferido ou empate, "publicaria" sim/não, e para o pior lado a fala e uma classe de motivo da `taxonomy.json`). `scripts/sign_test.py` aplica a regra 15 de 20.
+`scripts/listen.py`, escrito do zero sobre Short e `Line` (o do repo anterior serve só de referência para o servidor local e a página), com o modo `pares`: duas versões do mesmo Short em ordem aleatória, nomes escondidos, um par duplicado oculto por sessão, rótulos em JSONL (preferido ou empate, "publicaria" por lado: direto / após revisão rápida / não, e para o pior lado a fala e uma classe de motivo da `taxonomy.json`). `scripts/sign_test.py` aplica a regra 15 de 20.
 
 **Aceite:** testes do sorteio, do par duplicado e da regra (15/20 → vence, 12–14 → inconclusivo, empates excluídos). Uma sessão de 20 pares cabe em 40 minutos no celular.
 
@@ -73,6 +73,16 @@ Rode Gemma 4 31B e Qwen3.6/3.8-27B (quantizados para caber em 48 GB) nos 20 Shor
 
 **Aceite:** 100% de JSON válido depois de no máximo um reparo. Zero caractere CJK. Nomes próprios da lista preservados em todas as variantes. Teste com 10 frases de palavrão: nenhuma suavizada. Teste com primeira fala cortada no meio da palavra: nenhuma variante inventa o começo. Tempo e GPU por Short anotados.
 
+### T1.2b — Fatia ponta a ponta 🤝 (decisão de 2026-11-01)
+Cinco Shorts de dev dublados de ponta a ponta com componentes provisórios, para ouvir onde está o gargalo antes de seguir: os 2 rápidos, o do streamer e mais 2. Roteiro de um dos LLMs da T1.2 (sem dizer qual, para não contaminar a T1.3). Vozes desenhadas no Qwen3-TTS VoiceDesign, uma por locutor, gênero pelo F0 do original; síntese clonando essa voz no Qwen3-TTS Base. Separação provisória com htdemucs. Cada fala entra no próprio início, com a variante normal ou curta e stretch ≤ ±12%; o que não couber é sinalizado e contado, nunca cortado. Mixagem simples sobre o stem sem voz, nível casado com o original, −14 LUFS.
+
+**Aceite:** 5 MP4 dublados. Você rotula cada um (publica direto / após revisão rápida / não publica) e diz o motivo principal. Memorando curto em `docs/`: gargalo dominante (roteiro, voz, timing ou mixagem) e a ordem revista das próximas tarefas. Custo de GPU anotado.
+
+### T1.2c — Validação com clippers 👤 (decisão de 2026-11-01)
+Mostrar a saída da fatia a 3–5 clippers reais, com marca d'água (AudioSeal) e rótulo de IA. Perguntar: publicariam? Pagariam? Quanto, por quantos Shorts? O que precisariam mudar?
+
+**Aceite:** respostas registradas em `docs/`. Se ninguém publicaria nem pagaria, pare e reveja o plano antes da Fase 2.
+
 ### T1.3 — Teste cego de roteiro 👤
 Leia os roteiros contra o vídeo original, sem saber a origem: LLM A × OPUS-MT, LLM B × OPUS-MT, A × B. O braço OPUS-MT é refeito sobre as mesmas falas dos 20 de dev (mesmo modelo `opus-mt-tc-big-en-pt` e tag `>>pob<<` do repo anterior), porque o repo anterior só traduziu 5 Shorts e por segmento.
 
@@ -89,7 +99,7 @@ Mesmo roteiro (T1.3) e mesmas vozes (T1.4) em Qwen3-TTS-12Hz-1.7B-Base e Chatter
 **Aceite:** tabela por modelo em `docs/decisoes.md` e TTS escolhido pela regra 15 de 20. Empate: fica o mais rápido e mais estável em duração.
 
 ### T1.6 — Experimento 2×2 🤝
-Monte quatro versões dos 20 Shorts de dev: {OPUS-MT, LLM escolhido} × {voz MOSS do banco antigo, TTS escolhido + biblioteca}. Os braços antigos vêm do repo anterior rodado sem alterações; a montagem nova usa uma mixagem provisória com stretch limitado a ±12% e sem corte. Pares cegos: cada versão nova contra a atual. Rotule "publicaria" em todas.
+Monte quatro versões dos 20 Shorts de dev: {OPUS-MT, LLM escolhido} × {voz MOSS do banco antigo, TTS escolhido + biblioteca}. Os braços antigos vêm do repo anterior rodado sem alterações; a montagem nova usa uma mixagem provisória com stretch limitado a ±12% e sem corte. Pares cegos: cada versão nova contra a atual. Rotule "publicaria" (direto / após revisão rápida / não) em todas.
 
 **Aceite:** memorando de uma página em `docs/` dizendo qual fator explica a maior parte dos "não publicaria", com os números. A ordem da Fase 2 é revista à luz do memorando.
 

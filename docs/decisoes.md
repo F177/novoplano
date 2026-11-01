@@ -1,5 +1,25 @@
 # Decisões
 
+## 2026-11-01 — Fatia ponta a ponta antes da T1.3, portão por revisão rápida, validação com clippers
+
+**Contexto.** Revisão do rumo do projeto. Três semanas depois do início, o pipeline novo ainda não
+dublou nenhum Short. O roteiro já parece perto de bom (T1.2: os dois LLMs passam nas checagens
+automáticas), enquanto voz e timing, os maiores riscos herdados do repo anterior ("vozes ruins em
+todo vídeo"; nenhum TTS aberto de licença comercial com controle de duração), seguem sem teste.
+
+**Decisões do fundador.**
+1. **Fatia ponta a ponta agora**, antes da T1.3: 5 Shorts de dev dublados com componentes
+   provisórios, para medir de ouvido onde está o gargalo e reordenar as tarefas seguintes.
+2. **Portão por revisão rápida.** Sempre haverá revisão. Publicável = o fundador publicaria depois de
+   no máximo 1 minuto usando só as ações da revisão rápida (aceitar, regenerar uma fala, trocar a
+   voz de um locutor), sem reescrever texto. Rótulo de três valores: publica direto, publica após
+   revisão rápida, não publica. Os portões (50% dev, 70% holdout) contam os dois primeiros.
+3. **Validação com 3 a 5 clippers** usando a saída da fatia, antes da Fase 2. O áudio mostrado leva
+   marca d'água e rótulo de IA (invariante 9).
+
+**Alternativas.** Seguir o `TASKS.md` na ordem (T1.3 → T1.6), com o primeiro áudio só na T1.6.
+Manter "publicável sem edição": descartado porque o produto sempre terá revisão.
+
 ## 2026-10-18 — Ambiente de GPU: vLLM 0.31 em build CUDA 12.9 e venvs extras do bake-off
 
 **Contexto.** O vLLM do PyPI (0.27 em diante) é compilado para CUDA 13 e exige driver ≥ 580. O Pod

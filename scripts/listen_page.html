@@ -22,6 +22,7 @@
 <div id="app"></div>
 <script>
 const D = __DATA__;
+const PUB = [["direto", "Direto"], ["revisao", "Após revisão ≤1 min"], ["nao", "Não"]];
 let atual = D.pares.findIndex(p => !p.feito);
 const app = document.getElementById("app");
 
@@ -40,8 +41,8 @@ function render() {
     <h2>Versão 1</h2><video controls playsinline preload="metadata" src="/media/${p.i}/1"></video>
     <h2>Versão 2</h2><video controls playsinline preload="metadata" src="/media/${p.i}/2"></video>
     <h2>Qual você prefere?</h2>${botoes("preferido", [["1", "1"], ["empate", "Empate"], ["2", "2"]])}
-    <h2>Publicaria a versão 1?</h2>${botoes("pub1", [["s", "Sim"], ["n", "Não"]])}
-    <h2>Publicaria a versão 2?</h2>${botoes("pub2", [["s", "Sim"], ["n", "Não"]])}
+    <h2>Publicaria a versão 1?</h2>${botoes("pub1", PUB)}
+    <h2>Publicaria a versão 2?</h2>${botoes("pub2", PUB)}
     <div id="pior" hidden>
       <h2>No pior lado</h2>
       <label>Fala <span id="falas"></span></label>
@@ -72,7 +73,7 @@ async function salvar(p, e) {
   const erro = document.getElementById("erro");
   if (!e.preferido || !e.pub1 || !e.pub2) { erro.textContent = "Marque a preferência e os dois 'publicaria'."; return; }
   const fala = document.getElementById("fala"), classe = document.getElementById("classe");
-  const body = { preferido: e.preferido, publicaria: { "1": e.pub1 === "s", "2": e.pub2 === "s" },
+  const body = { preferido: e.preferido, publicaria: { "1": e.pub1, "2": e.pub2 },
                  fala: fala ? fala.value : null, classe: classe ? classe.value : null };
   const r = await fetch(`/rotulo/${p.i}`, { method: "POST", body: JSON.stringify(body) });
   if (!r.ok) { erro.textContent = await r.text(); return; }

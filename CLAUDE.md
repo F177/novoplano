@@ -6,7 +6,7 @@ Contexto permanente do projeto. Leia antes de qualquer tarefa.
 
 SaaS de dublagem automática **em lote de YouTube Shorts e Reels**, inglês → português brasileiro. O usuário principal é o **clipper**: recorta e reposta clipes de criadores, com autorização do criador, para levar o conteúdo ao público brasileiro.
 
-O clipper sobe muitos Shorts de uma vez, o sistema dubla tudo automaticamente e uma **revisão rápida** permite aceitar, regenerar uma fala, trocar a voz ou rejeitar cada Short antes de exportar. O produto precisa sair **bom sem edição** na maioria dos casos.
+O clipper sobe muitos Shorts de uma vez, o sistema dubla tudo automaticamente e uma **revisão rápida** permite aceitar, regenerar uma fala, trocar a voz ou rejeitar cada Short antes de exportar. Sempre haverá revisão: o produto precisa sair **publicável após uma revisão rápida** (no máximo 1 minuto, só com as ações da revisão) na maioria dos casos.
 
 O que define "bom", em ordem:
 
@@ -100,7 +100,7 @@ Modelos marcados "candidato" ainda não foram validados; a escolha final sai das
 ## Avaliação de qualidade
 
 - **Métrica de decisão:** preferência cega em pares de Shorts inteiros, julgada pelo fundador. Regra: excluindo empates, a versão nova precisa vencer **pelo menos 15 de 20** pares (teste do sinal unilateral, p ≈ 0,02). 12 a 14 vitórias é inconclusivo: só fica se for mais barato ou mais simples.
-- **Portões:** taxa de publicação por rótulo humano. Portão 1: ≥ 50% no dev. Portão 2: ≥ 70% no holdout, rotulado pelo fundador e por pelo menos um voluntário. Nunca `any_flag_rate`.
+- **Portões:** taxa de publicação por rótulo humano (rótulo de três valores: publica direto, publica após revisão rápida, não publica; o portão conta os dois primeiros). Portão 1: ≥ 50% no dev. Portão 2: ≥ 70% no holdout, rotulado pelo fundador e por pelo menos um voluntário. Nunca `any_flag_rate`.
 - **Conjunto Shorts-40** (`evals/sets/shorts40.json`): 40 Shorts  splits dev 20 / holdout 10 / exame selado 10, estratificados por tipo de conteúdo, número de locutores, velocidade de fala, música e sotaque.
 - **Métricas automáticas** servem para triagem e escolha de candidatos, nunca para decidir o que entra. Nunca use a mesma métrica para controlar e para medir.
 - **Nunca ajuste um limiar contra um vídeo só.** Todos os limiares começam marcados como "não calibrado".
@@ -211,7 +211,7 @@ Estas coisas vão parecer urgentes. Não são. Não implemente sem eu pedir expl
 - **Referência de estilo** — áudio de uma voz da biblioteca num estilo (neutro, animado, intenso) que guia a entrega.
 - **Crítico** — pontuação automática de cada candidato.
 - **Stem M&E** — música e efeitos sem a fala original.
-- **Taxa de publicação** — fração dos Shorts que um humano publicaria sem edição. Métrica dos portões.
+- **Taxa de publicação** — fração dos Shorts que um humano publicaria após no máximo 1 minuto de revisão rápida (aceitar, regenerar uma fala, trocar a voz de um locutor; sem reescrever texto). Métrica dos portões.
 - **Taxa de correção** — fração das falas que um humano corrigiria. Diz onde investir.
 - **Clipper** — usuário principal: publica Shorts em volume, com autorização do criador.
 

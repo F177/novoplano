@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TAXONOMY = ROOT / "evals" / "taxonomy.json"
 HUMAN_LABELS = ROOT / "evals" / "human_labels"
 TIE = "empate"
+# Rótulo de publicação (decisão de 2026-11-01): o portão conta "direto" e "revisao".
+PUBLISH_LABELS = ("direto", "revisao", "nao")
 MIN_DUPLICATE_GAP = 5
 _RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 
@@ -62,8 +64,8 @@ def label_record(session: str, pair: dict[str, Any], payload: dict[str, Any],
     if pref not in ("1", "2", TIE):
         raise ValueError(f"preferido inválido: {pref!r}")
     publish = payload.get("publicaria") or {}
-    if set(publish) != {"1", "2"} or not all(isinstance(v, bool) for v in publish.values()):
-        raise ValueError("publicaria precisa de sim/não para os dois lados")
+    if set(publish) != {"1", "2"} or not all(v in PUBLISH_LABELS for v in publish.values()):
+        raise ValueError(f"publicaria precisa de {'/'.join(PUBLISH_LABELS)} para os dois lados")
     worst = None
     if pref != TIE:
         reason = payload.get("classe") or None
