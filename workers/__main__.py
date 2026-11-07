@@ -163,6 +163,16 @@ def build_parser() -> argparse.ArgumentParser:
     ks.add_argument("--eval-every", type=int, default=500)
     ks.add_argument("--max-per-emotion", type=int, default=600)
 
+    ke = sub.add_parser("kitten-eval", help="mede pronúncia e sotaque do Kitten (venv tts-kitten)")
+    ke.add_argument("--work", required=True, type=Path)
+    ke.add_argument("--script", required=True)
+    ke.add_argument("--short", required=True)
+    ke.add_argument("--voice", action="append", required=True,
+                    help="<nome>=builtin:<voz> ou <nome>=<trecho.wav>")
+    ke.add_argument("--emotions", type=Path)
+    ke.add_argument("--lora", action="append", type=Path, help="pasta com LoRAs")
+    ke.add_argument("--out", required=True, type=Path)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -242,6 +252,12 @@ def main(argv: list[str] | None = None) -> None:
                                     lr=args.lr, rank=args.rank, neutral_ratio=args.neutral_ratio,
                                     max_examples=args.max_examples, eval_every=args.eval_every,
                                     max_per_emotion=args.max_per_emotion)
+    elif args.comando == "kitten-eval":
+        from workers import kitten_eval_dev
+
+        kitten_eval_dev.run(args.work, args.script, args.short,
+                            dict(v.split("=", 1) for v in args.voice), args.out,
+                            emotions=args.emotions, lora_dirs=args.lora)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
