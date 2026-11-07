@@ -12,6 +12,10 @@ Componentes provisórios, um por etapa, para ouvir onde está o gargalo:
 
 Com `engine="kitten"` (benchmark de timbre de 2026-11-06): homem → voz embutida
 `Portuguese` do KittenTTS 2; mulher → clonagem pelo KittenTTS 2 de `female_ref`.
+
+Com `engine="chatterbox"` (venv `tts-chatterbox`, 2026-11-07): Chatterbox Multilingual clona
+`male_ref`/`female_ref`; a emoção ouvida no original vira `exaggeration`/`cfg_weight` por fala
+(as etiquetas do KittenTTS mudaram pouco a entrega).
 """
 
 from __future__ import annotations
@@ -151,6 +155,26 @@ def heard_text(text: str, heard: dict[str, Any]) -> str:
     return " ".join(x for x in (heard_tag(heard), laugh, text) if x)
 
 
+CHATTERBOX_MODEL = "ResembleAI/chatterbox (multilingual)"
+# Emoção ouvida no original → controles do Chatterbox. Padrão do modelo: 0,5 / 0,5. Exagero alto
+# acelera a fala; o cfg_weight menor compensa (recomendação da Resemble). Não calibrado.
+CHATTERBOX_BASE = {"exaggeration": 0.55, "cfg_weight": 0.5}
+CHATTERBOX_BY_INTENSITY = {1: {"exaggeration": 0.75, "cfg_weight": 0.4},
+                           2: {"exaggeration": 1.0, "cfg_weight": 0.35},
+                           3: {"exaggeration": 1.3, "cfg_weight": 0.3}}
+CALM_EMOTIONS = ("contemplative", "tender", "sad")  # emoção contida: exagero para baixo
+
+
+def chatterbox_style(heard: dict[str, Any] | None) -> dict[str, float]:
+    """Controles do Chatterbox para uma fala, pela emoção e intensidade ouvidas no original."""
+    if not heard or heard.get("emotion", "mundane") == "mundane":
+        return dict(CHATTERBOX_BASE)
+    style = dict(CHATTERBOX_BY_INTENSITY[min(3, max(1, int(heard.get("intensity", 1))))])
+    if heard["emotion"] in CALM_EMOTIONS:
+        style["exaggeration"] = min(style["exaggeration"], CHATTERBOX_BASE["exaggeration"])
+    return style
+
+
 def tag_text(text: str, note: str) -> str:
     tag, laugh = delivery_to_tags(note)
     return " ".join(x for x in (tag, "<laugh>" if laugh else None, text) if x)
@@ -221,7 +245,7 @@ def _qwen_engine(out_dir: Path) -> tuple[Any, dict[str, Any]]:
         prompts[vid] = cloner.create_voice_clone_prompt(ref_audio=(ref, ref_sr), ref_text=REF_TEXT,
                                                         x_vector_only_mode=False)
 
-    def synth(vid: str, texts: list[str]) -> tuple[list[Any], int]:
+    def synth(vid: str, texts: list[str], _styles: Any = None) -> tuple[list[Any], int]:
         wavs, sr = cloner.generate_voice_clone(text=texts, language=[LANGUAGE] * len(texts),
                                                voice_clone_prompt=prompts[vid], max_new_tokens=600)
         return list(wavs), sr
@@ -244,10 +268,31 @@ def _kitten_engine(female_ref: Path | None,
         voices["kitten_clone_f1"] = {"reference": str(female_ref)}
         pools["f"].append("kitten_clone_f1")
 
-    def synth(vid: str, texts: list[str]) -> tuple[list[Any], int]:
+    def synth(vid: str, texts: list[str], _styles: Any = None) -> tuple[list[Any], int]:
         return [model.generate(t, normalize=False, **voices[vid]) for t in texts], model.sample_rate
 
     return synth, {"tts": KITTEN_MODEL, "vozes": voices, "pools": pools}
+
+
+def _chatterbox_engine(female_ref: Path | None,
+                       male_ref: Path | None) -> tuple[Any, dict[str, Any]]:
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+    model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+    voices: dict[str, dict[str, str]] = {"cb_padrao": {}}
+    pools: dict[str, list[str]] = {"m": ["cb_padrao"], "f": ["cb_padrao"]}
+    for vid, ref, g in (("cb_clone_m1", male_ref, "m"), ("cb_clone_f1", female_ref, "f")):
+        if ref is not None:
+            voices[vid] = {"audio_prompt_path": str(ref)}
+            pools[g].insert(0, vid)
+
+    def synth(vid: str, texts: list[str],
+              styles: list[dict[str, float]] | None = None) -> tuple[list[Any], int]:
+        styles = styles or [dict(CHATTERBOX_BASE)] * len(texts)
+        return [model.generate(t, language_id="pt", **voices[vid], **st).squeeze(0).cpu().numpy()
+                for t, st in zip(texts, styles, strict=True)], model.sr
+
+    return synth, {"tts": CHATTERBOX_MODEL, "vozes": voices, "pools": pools}
 
 
 def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
@@ -262,7 +307,9 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     synth, meta = (_kitten_engine(female_ref, male_ref) if engine == "kitten"
+                   else _chatterbox_engine(female_ref, male_ref) if engine == "chatterbox"
                    else _qwen_engine(out_dir))
+    plain = engine == "chatterbox"  # sem etiquetas no texto; a emoção vai pelos controles
     marker = AudioSeal.load_generator(WATERMARK_MODEL).cuda().eval()
     load_s = time.perf_counter() - t0
 
@@ -292,14 +339,16 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         tts_sr = 24000
         for vid in set(cast.values()):
             todo = [(ln["id"], v,
-                     heard_text(normalize(out[v]), heard[ln["id"]]) if heard
+                     normalize(out[v]) if plain
+                     else heard_text(normalize(out[v]), heard[ln["id"]]) if heard
                      else tag_text(normalize(out[v]), out.get("delivery", "")) if tags
                      else normalize(out[v]))
                     for ln, out in zip(lines, script, strict=True)
                     if cast[ln["speaker"]] == vid for v in ("normal", "short")]
             if not todo:
                 continue
-            wavs, tts_sr = synth(vid, [t for _, _, t in todo])
+            styles = [chatterbox_style(heard.get(lid)) for lid, _, _ in todo]
+            wavs, tts_sr = synth(vid, [t for _, _, t in todo], styles)
             for (lid, v, _), wav in zip(todo, wavs, strict=True):
                 synth_out[(lid, v)] = _trim(np.asarray(wav, dtype=np.float32))
 
@@ -323,7 +372,8 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                            "variante": p.variant, "inicio": round(p.start, 3),
                            "stretch": round(p.stretch, 3), "estouro_s": round(p.overflow_s, 3),
                            "duracoes": {k: round(v, 3) for k, v in durations.items()},
-                           "passou_do_fim_do_video_s": round((at + len(wav) - end) / OUT_SR, 3)})
+                           "passou_do_fim_do_video_s": round((at + len(wav) - end) / OUT_SR, 3),
+                           "estilo": chatterbox_style(heard.get(ln["id"])) if plain else None})
 
         tag = f"{short}.{engine}{suffix}"
         mix_path = out_dir / f"{tag}.mix.wav"
