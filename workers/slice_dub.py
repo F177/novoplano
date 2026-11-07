@@ -16,6 +16,14 @@ Com `engine="kitten"` (benchmark de timbre de 2026-11-06): homem → voz embutid
 Com `engine="chatterbox"` (venv `tts-chatterbox`, 2026-11-07): Chatterbox Multilingual clona
 `male_ref`/`female_ref`; a emoção ouvida no original vira `exaggeration`/`cfg_weight` por fala
 (as etiquetas do KittenTTS mudaram pouco a entrega).
+
+Benchmark de motores expressivos (2026-11-07), mesmas vozes clonadas:
+- `chatterbox-v3`: Chatterbox Multilingual V3, ajuste pt-BR (MIT), código do Space oficial em
+  `CHATTERBOX_V3_SRC`; venv `tts-cbv3`; mesmos controles de emoção do `chatterbox`;
+- `voxcpm`: VoxCPM2 (Apache-2.0) clona a referência e recebe uma instrução de estilo por fala,
+  da emoção ouvida e da nota de entrega do roteiro; venv `tts-voxcpm`;
+- `moss`: MOSS-TTSD v1.0 (Apache-2.0) gera o diálogo inteiro do Short de uma vez, com contexto
+  entre falas; o Whisper transcreve o resultado e `align_lines` recorta cada fala. Venv `tts-moss`.
 """
 
 from __future__ import annotations
@@ -175,6 +183,59 @@ def chatterbox_style(heard: dict[str, Any] | None) -> dict[str, float]:
     return style
 
 
+VOXCPM_EMOTION = {"angry": "angry", "contemplative": "thoughtful", "excited": "excited",
+                  "joyful": "cheerful", "nervous": "nervous and hesitant", "sad": "sad",
+                  "stern": "stern and serious", "surprised": "surprised", "tender": "tender"}
+VOXCPM_INTENSITY = {1: "slightly ", 2: "", 3: "very "}
+
+
+def voxcpm_instruction(heard: dict[str, Any] | None, delivery: str) -> str:
+    """Instrução de estilo do VoxCPM2: emoção ouvida no original + nota de entrega do roteiro."""
+    parts = ["natural spontaneous conversation"]
+    if heard and heard.get("emotion", "mundane") in VOXCPM_EMOTION:
+        level = VOXCPM_INTENSITY[min(3, max(1, int(heard.get("intensity", 1))))]
+        parts.append(f"{level}{VOXCPM_EMOTION[heard['emotion']]}")
+    if delivery.strip():
+        parts.append(delivery.strip().rstrip("."))
+    return ", ".join(parts)
+
+
+def _norm_word(w: str) -> str:
+    import unicodedata
+
+    w = unicodedata.normalize("NFD", w.casefold())
+    return "".join(c for c in w if c.isalnum())
+
+
+def align_lines(line_texts: list[str], words: list[tuple[str, float, float]],
+                total_s: float) -> list[tuple[float, float] | None]:
+    """Recorte de cada fala num áudio de diálogo contínuo, pelas palavras transcritas.
+
+    Casa a sequência de palavras do roteiro com a transcrição (difflib); cada fala vai do meio da
+    pausa anterior ao meio da pausa seguinte, com folga máxima de 0,15 s antes e 0,25 s depois.
+    Fala sem nenhuma palavra casada fica `None`.
+    """
+    from difflib import SequenceMatcher
+
+    script = [(i, n) for i, t in enumerate(line_texts) for w in t.split() if (n := _norm_word(w))]
+    heard = [_norm_word(w) for w, _, _ in words]
+    matcher = SequenceMatcher(None, [n for _, n in script], heard, autojunk=False)
+    spans: list[list[int]] = [[] for _ in line_texts]
+    for block in matcher.get_matching_blocks():
+        for k in range(block.size):
+            spans[script[block.a + k][0]].append(block.b + k)
+    raw = [(words[min(ix)][1], words[max(ix)][2]) if ix else None for ix in spans]
+    found = [(i, r) for i, r in enumerate(raw) if r is not None]
+    cuts: list[tuple[float, float] | None] = [None] * len(raw)
+    for n, (i, (start, end)) in enumerate(found):
+        prev_end = found[n - 1][1][1] if n else None
+        next_start = found[n + 1][1][0] if n + 1 < len(found) else None
+        a = max(start - 0.15, (prev_end + start) / 2 if prev_end is not None else 0.0)
+        b = min(end + 0.25, (end + next_start) / 2 if next_start is not None else total_s)
+        cuts[i] = (max(0.0, a), min(total_s, b))
+    return cuts
+
+
 def tag_text(text: str, note: str) -> str:
     tag, laugh = delivery_to_tags(note)
     return " ".join(x for x in (tag, "<laugh>" if laugh else None, text) if x)
@@ -274,11 +335,20 @@ def _kitten_engine(female_ref: Path | None,
     return synth, {"tts": KITTEN_MODEL, "vozes": voices, "pools": pools}
 
 
-def _chatterbox_engine(female_ref: Path | None,
-                       male_ref: Path | None) -> tuple[Any, dict[str, Any]]:
-    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+def _chatterbox_engine(female_ref: Path | None, male_ref: Path | None,
+                       v3: bool = False) -> tuple[Any, dict[str, Any]]:
+    if v3:
+        import os
+        import sys
 
-    model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+        sys.path.insert(0, os.environ.get("CHATTERBOX_V3_SRC", "/workspace/cbv3_space"))
+        from chatterbox.src.chatterbox.tts import ChatterboxTTS  # código do Space oficial
+
+        model = ChatterboxTTS.from_pretrained("cuda")
+    else:
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+        model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
     voices: dict[str, dict[str, str]] = {"cb_padrao": {}}
     pools: dict[str, list[str]] = {"m": ["cb_padrao"], "f": ["cb_padrao"]}
     for vid, ref, g in (("cb_clone_m1", male_ref, "m"), ("cb_clone_f1", female_ref, "f")):
@@ -292,7 +362,118 @@ def _chatterbox_engine(female_ref: Path | None,
         return [model.generate(t, language_id="pt", **voices[vid], **st).squeeze(0).cpu().numpy()
                 for t, st in zip(texts, styles, strict=True)], model.sr
 
-    return synth, {"tts": CHATTERBOX_MODEL, "vozes": voices, "pools": pools}
+    name = "ResembleAI/Chatterbox-Multilingual-pt-br (V3)" if v3 else CHATTERBOX_MODEL
+    return synth, {"tts": name, "vozes": voices, "pools": pools}
+
+
+def _clone_pools(prefix: str, female_ref: Path | None,
+                 male_ref: Path | None) -> tuple[dict[str, Path], dict[str, list[str]]]:
+    if female_ref is None or male_ref is None:
+        raise SystemExit("este motor precisa de --male-ref e --female-ref")
+    return ({f"{prefix}_clone_m1": male_ref, f"{prefix}_clone_f1": female_ref},
+            {"m": [f"{prefix}_clone_m1"], "f": [f"{prefix}_clone_f1"]})
+
+
+def _voxcpm_engine(female_ref: Path | None, male_ref: Path | None) -> tuple[Any, dict[str, Any]]:
+    from voxcpm import VoxCPM
+
+    model = VoxCPM.from_pretrained("openbmb/VoxCPM2")
+    refs, pools = _clone_pools("vox", female_ref, male_ref)
+
+    def synth(vid: str, texts: list[str], styles: list[str] | None = None) -> tuple[list[Any], int]:
+        styles = styles or [""] * len(texts)
+        return ([model.generate(text=f"({st}){t}" if st else t,
+                                reference_wav_path=str(refs[vid]))
+                 for t, st in zip(texts, styles, strict=True)], model.tts_model.sample_rate)
+
+    return synth, {"tts": "openbmb/VoxCPM2", "vozes": {v: str(r) for v, r in refs.items()},
+                   "pools": pools}
+
+
+MOSS_MODEL = "OpenMOSS-Team/MOSS-TTSD-v1.0"
+SPLIT_ASR = "large-v3-turbo"  # faster-whisper
+
+
+def _moss_engine(female_ref: Path | None, male_ref: Path | None) -> tuple[Any, dict[str, Any]]:
+    import librosa
+    import numpy as np
+    import torch
+    import torchaudio
+    from faster_whisper import WhisperModel
+    from transformers import AutoModel, AutoProcessor
+
+    torch.backends.cuda.enable_cudnn_sdp(False)  # recomendação do model card
+    refs, pools = _clone_pools("moss", female_ref, male_ref)
+    processor = AutoProcessor.from_pretrained(MOSS_MODEL, trust_remote_code=True)
+    processor.audio_tokenizer = processor.audio_tokenizer.to("cuda")
+    model = AutoModel.from_pretrained(MOSS_MODEL, trust_remote_code=True,
+                                      attn_implementation="sdpa",
+                                      torch_dtype=torch.bfloat16).to("cuda").eval()
+    sr = int(processor.model_config.sampling_rate)
+    # faster-whisper: o pipeline de ASR do transformers 5.0 quebra com tempo por palavra.
+    asr = WhisperModel(SPLIT_ASR, device="cuda", compute_type="float16")
+
+    def words_of(wav: Any, wav_sr: int) -> list[tuple[str, float, float]]:
+        x16 = librosa.resample(np.asarray(wav, dtype=np.float32), orig_sr=wav_sr, target_sr=16000)
+        segments, _ = asr.transcribe(x16, language="pt", word_timestamps=True,
+                                     condition_on_previous_text=False)
+        return [(w.word.strip(), float(w.start), float(w.end))
+                for seg in segments for w in (seg.words or [])]
+
+    ref_wavs, ref_texts = {}, {}
+    for vid, path in refs.items():
+        wav, wsr = torchaudio.load(str(path))
+        wav = torchaudio.functional.resample(wav.mean(dim=0, keepdim=True), wsr, sr)
+        ref_wavs[vid] = wav
+        ref_texts[vid] = " ".join(w for w, _, _ in words_of(wav[0].numpy(), sr))
+
+    def synth(lines: list[dict[str, Any]], texts: dict[tuple[str, str], str],
+              cast: dict[str, str]) -> tuple[dict[tuple[str, str], Any], int, dict[str, Any]]:
+        vids = sorted(set(cast.values()))
+        tag = {v: f"[S{i + 1}]" for i, v in enumerate(vids)}
+        ref_codes = processor.encode_audios_from_wav([ref_wavs[v] for v in vids], sampling_rate=sr)
+        prompt = processor.encode_audios_from_wav(
+            [torch.cat([ref_wavs[v] for v in vids], dim=-1)], sampling_rate=sr)[0]
+        prefix = " ".join(f"{tag[v]} {ref_texts[v]}" for v in vids)
+        out: dict[tuple[str, str], Any] = {}
+        info: dict[str, Any] = {"falas_nao_alinhadas": {}}
+        for variant in ("normal", "short"):
+            dialogue = " ".join(f"{tag[cast[ln['speaker']]]} {texts[(ln['id'], variant)]}"
+                                for ln in lines)
+            conv = [[processor.build_user_message(text=f"{prefix} {dialogue}", reference=ref_codes),
+                     processor.build_assistant_message(audio_codes_list=[prompt])]]
+            batch = processor(conv, mode="continuation")
+            with torch.no_grad():
+                gen = model.generate(input_ids=batch["input_ids"].to("cuda"),
+                                     attention_mask=batch["attention_mask"].to("cuda"),
+                                     max_new_tokens=2000)
+            audio = next(iter(processor.decode(gen))).audio_codes_list[0]
+            audio = audio.float().cpu().numpy().reshape(-1)
+            cuts = align_lines([texts[(ln["id"], variant)] for ln in lines], words_of(audio, sr),
+                               len(audio) / sr)
+            info["falas_nao_alinhadas"][variant] = [
+                ln["id"] for ln, c in zip(lines, cuts, strict=True) if c is None]
+            for ln, cut in zip(lines, cuts, strict=True):
+                if cut is not None:
+                    out[(ln["id"], variant)] = audio[int(cut[0] * sr):int(cut[1] * sr)]
+        for ln in lines:  # fala sem recorte numa variante usa a outra; sem nenhuma, silêncio curto
+            for v, other in (("normal", "short"), ("short", "normal")):
+                if (ln["id"], v) not in out:
+                    out[(ln["id"], v)] = out.get((ln["id"], other), np.zeros(sr // 10, np.float32))
+        return out, sr, info
+
+    return synth, {"tts": MOSS_MODEL, "recorte": SPLIT_ASR,
+                   "vozes": {v: str(r) for v, r in refs.items()}, "pools": pools,
+                   "transcricao_das_referencias": ref_texts}
+
+
+def line_style(engine: str, heard: dict[str, Any] | None, delivery: str) -> Any:
+    """Controle de entrega de uma fala no formato do motor (None: o motor não tem controle)."""
+    if engine in ("chatterbox", "chatterbox-v3"):
+        return chatterbox_style(heard)
+    if engine == "voxcpm":
+        return voxcpm_instruction(heard, delivery)
+    return None
 
 
 def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
@@ -306,10 +487,15 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
 
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    synth, meta = (_kitten_engine(female_ref, male_ref) if engine == "kitten"
-                   else _chatterbox_engine(female_ref, male_ref) if engine == "chatterbox"
-                   else _qwen_engine(out_dir))
-    plain = engine == "chatterbox"  # sem etiquetas no texto; a emoção vai pelos controles
+    engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref),
+               "chatterbox": lambda: _chatterbox_engine(female_ref, male_ref),
+               "chatterbox-v3": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
+               "voxcpm": lambda: _voxcpm_engine(female_ref, male_ref),
+               "moss": lambda: _moss_engine(female_ref, male_ref),
+               "qwen": lambda: _qwen_engine(out_dir)}
+    synth, meta = engines[engine]()
+    # Sem etiquetas do Kitten no texto; a emoção vai pelos controles ou pela instrução do motor.
+    plain = engine in ("chatterbox", "chatterbox-v3", "voxcpm", "moss")
     marker = AudioSeal.load_generator(WATERMARK_MODEL).cuda().eval()
     load_s = time.perf_counter() - t0
 
@@ -337,7 +523,16 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
 
         synth_out: dict[tuple[str, str], Any] = {}
         tts_sr = 24000
-        for vid in set(cast.values()):
+        delivery = {ln["id"]: out.get("delivery", "")
+                    for ln, out in zip(lines, script, strict=True)}
+        styles_by_id = {lid: line_style(engine, heard.get(lid), d) for lid, d in delivery.items()}
+        dialogue_info: dict[str, Any] = {}
+        if engine == "moss":  # diálogo inteiro de uma vez, recortado por fala
+            texts = {(ln["id"], v): normalize(out[v])
+                     for ln, out in zip(lines, script, strict=True) for v in ("normal", "short")}
+            wavs_by_key, tts_sr, dialogue_info = synth(lines, texts, cast)
+            synth_out = {k: _trim(np.asarray(w, dtype=np.float32)) for k, w in wavs_by_key.items()}
+        for vid in set(cast.values()) if engine != "moss" else ():
             todo = [(ln["id"], v,
                      normalize(out[v]) if plain
                      else heard_text(normalize(out[v]), heard[ln["id"]]) if heard
@@ -347,7 +542,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                     if cast[ln["speaker"]] == vid for v in ("normal", "short")]
             if not todo:
                 continue
-            styles = [chatterbox_style(heard.get(lid)) for lid, _, _ in todo]
+            styles = [styles_by_id[lid] for lid, _, _ in todo]
             wavs, tts_sr = synth(vid, [t for _, _, t in todo], styles)
             for (lid, v, _), wav in zip(todo, wavs, strict=True):
                 synth_out[(lid, v)] = _trim(np.asarray(wav, dtype=np.float32))
@@ -373,7 +568,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                            "stretch": round(p.stretch, 3), "estouro_s": round(p.overflow_s, 3),
                            "duracoes": {k: round(v, 3) for k, v in durations.items()},
                            "passou_do_fim_do_video_s": round((at + len(wav) - end) / OUT_SR, 3),
-                           "estilo": chatterbox_style(heard.get(ln["id"])) if plain else None})
+                           "estilo": styles_by_id[ln["id"]]})
 
         tag = f"{short}.{engine}{suffix}"
         mix_path = out_dir / f"{tag}.mix.wav"
@@ -386,7 +581,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
             "etiquetas": ({lid: heard_tag(h) for lid, h in heard.items()} if heard else
                           {ln["id"]: delivery_to_tags(out.get("delivery", ""))[0]
                            for ln, out in zip(lines, script, strict=True)} if tags else None),
-            "generos": genders, "falas": len(report),
+            "generos": genders, "falas": len(report), "dialogo": dialogue_info or None,
             "falas_com_estouro": sum(r["estouro_s"] > 0 for r in report),
             "estouro_total_s": round(sum(r["estouro_s"] for r in report), 2),
             "variante_curta": sum(r["variante"] == "short" for r in report),

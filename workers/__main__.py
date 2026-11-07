@@ -137,7 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
     sd.add_argument("--out", required=True, type=Path)
-    sd.add_argument("--engine", choices=["qwen", "kitten", "chatterbox"], default="qwen")
+    sd.add_argument("--engine", default="qwen",
+                    choices=["qwen", "kitten", "chatterbox", "chatterbox-v3", "voxcpm", "moss"])
     sd.add_argument("--female-ref", type=Path, help="voz feminina (kitten, chatterbox)")
     sd.add_argument("--only", action="append", help="só estes Shorts")
     sd.add_argument("--male-ref", type=Path, help="voz masculina (kitten, chatterbox)")
