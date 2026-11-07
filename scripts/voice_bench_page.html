@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark de timbre</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 12px; background: #f6f6f6; color: #222; }
+  #topo { position: sticky; top: 0; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px; z-index: 2; font-size: 14px; }
+  .fala { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .texto { font-size: 15px; margin-bottom: 8px; }
+  .clipe { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #eee; }
+  .clipe.feito { opacity: .6; }
+  .clipe span { width: 24px; font-weight: 600; }
+  audio { height: 32px; flex: 1; min-width: 0; }
+  .notas button { width: 34px; height: 32px; border-radius: 6px; border: 1px solid #999; background: #fff; }
+  .notas button.on { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+</style>
+</head>
+<body>
+<div id="topo">Nota de 1 a 5 para o <b>timbre</b>: soa como uma pessoa brasileira real? (1 = robô / artificial, 5 = gente de verdade). Ignore se a tradução está boa. <span id="prog"></span></div>
+<div id="lista"></div>
+<script>
+const D = __DATA__;
+const letras = "ABCDEFGHIJ";
+function prog() {
+  const total = D.reduce((n, f) => n + f.clipes.length, 0);
+  const feitos = D.reduce((n, f) => n + f.clipes.filter(c => c.feito).length, 0);
+  document.getElementById("prog").textContent = ` — ${feitos}/${total} notas`;
+}
+document.getElementById("lista").innerHTML = D.map(f => `
+  <div class="fala"><div class="texto"><b>Fala ${f.fala + 1}.</b> ${f.texto}</div>
+  ${f.clipes.map((c, i) => `<div class="clipe ${c.feito ? "feito" : ""}" data-id="${c.id}">
+      <span>${letras[i]}</span><audio controls preload="none" src="/audio/${c.id}"></audio>
+      <div class="notas">${[1,2,3,4,5].map(n => `<button data-n="${n}">${n}</button>`).join("")}</div></div>`).join("")}
+  </div>`).join("");
+document.body.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-n]"); if (!b) return;
+  const row = b.closest(".clipe");
+  const r = await fetch("/", { method: "POST", body: JSON.stringify({ id: row.dataset.id, nota: Number(b.dataset.n) }) });
+  if (!r.ok) return alert(await r.text());
+  row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  row.classList.add("feito");
+  for (const f of D) for (const c of f.clipes) if (c.id === row.dataset.id) c.feito = true;
+  prog();
+});
+prog();
+</script>
+</body>
+</html>

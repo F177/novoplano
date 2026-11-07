@@ -143,6 +143,11 @@ def build_parser() -> argparse.ArgumentParser:
     vr.add_argument("model", choices=["voxcpm", "chatterbox"])
     vr.add_argument("--out", required=True, type=Path)
 
+    vb = sub.add_parser("voice-bench", help="benchmark de timbre com vozes embutidas")
+    vb.add_argument("engine", choices=["kitten", "kokoro", "qwen", "chatterbox"])
+    vb.add_argument("--texts", required=True, type=Path)
+    vb.add_argument("--out", required=True, type=Path)
+
     op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
     op.add_argument("--inputs", required=True, type=Path)
     op.add_argument("--out", required=True, type=Path)
@@ -177,6 +182,10 @@ def main(argv: list[str] | None = None) -> None:
 
         {"voxcpm": voice_refs_dev.run_voxcpm,
          "chatterbox": voice_refs_dev.run_chatterbox}[args.model](args.out)
+    elif args.comando == "voice-bench":
+        from workers import voice_bench_dev
+
+        voice_bench_dev.run(args.engine, args.texts, args.out)
     elif args.comando == "opus":
         from workers import opus_mt
 
