@@ -140,6 +140,17 @@ def delivery_to_tags(note: str) -> tuple[str | None, bool]:
     return tag, has(LAUGH_HINTS)
 
 
+def heard_tag(heard: dict[str, Any]) -> str | None:
+    """Etiqueta a partir da emoção ouvida no original; tom neutro (`mundane`) fica sem etiqueta."""
+    emotion = heard.get("emotion", "mundane")
+    return None if emotion == "mundane" else f"[{emotion}]"
+
+
+def heard_text(text: str, heard: dict[str, Any]) -> str:
+    laugh = "<laugh>" if heard.get("laugh") else None
+    return " ".join(x for x in (heard_tag(heard), laugh, text) if x)
+
+
 def tag_text(text: str, note: str) -> str:
     tag, laugh = delivery_to_tags(note)
     return " ".join(x for x in (tag, "<laugh>" if laugh else None, text) if x)
@@ -241,7 +252,8 @@ def _kitten_engine(female_ref: Path | None,
 
 def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         female_ref: Path | None = None, only: list[str] | None = None,
-        male_ref: Path | None = None, tags: bool = False, suffix: str = "") -> None:
+        male_ref: Path | None = None, tags: bool = False, suffix: str = "",
+        emotions_dir: Path | None = None) -> None:
     import librosa
     import numpy as np
     import soundfile as sf
@@ -265,6 +277,10 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                              always_2d=True)
         mne, _ = sf.read(work_dir / "stems" / f"{short}.mne.wav", dtype="float32",
                          always_2d=True)
+        heard = {}
+        if emotions_dir is not None:
+            heard = json.loads((emotions_dir / f"{short}.emotion.json").read_text(
+                encoding="utf-8"))["falas"]
         genders = _speaker_genders(lines, vocals, sr)
         pools = {g: list(v) for g, v in meta["pools"].items()}
         cast = {}
@@ -275,7 +291,9 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         synth_out: dict[tuple[str, str], Any] = {}
         tts_sr = 24000
         for vid in set(cast.values()):
-            todo = [(ln["id"], v, tag_text(normalize(out[v]), out.get("delivery", "")) if tags
+            todo = [(ln["id"], v,
+                     heard_text(normalize(out[v]), heard[ln["id"]]) if heard
+                     else tag_text(normalize(out[v]), out.get("delivery", "")) if tags
                      else normalize(out[v]))
                     for ln, out in zip(lines, script, strict=True)
                     if cast[ln["speaker"]] == vid for v in ("normal", "short")]
@@ -314,8 +332,9 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                              out_dir / f"{tag}.dub.mp4")
         summary = {
             "short": short, "roteiro": script_tag, "engine": engine, "elenco": cast,
-            "etiquetas_de_emocao": tags,
-            "etiquetas": ({ln["id"]: delivery_to_tags(out.get("delivery", ""))[0]
+            "etiquetas_de_emocao": "audio" if heard else tags,
+            "etiquetas": ({lid: heard_tag(h) for lid, h in heard.items()} if heard else
+                          {ln["id"]: delivery_to_tags(out.get("delivery", ""))[0]
                            for ln, out in zip(lines, script, strict=True)} if tags else None),
             "generos": genders, "falas": len(report),
             "falas_com_estouro": sum(r["estouro_s"] > 0 for r in report),

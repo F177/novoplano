@@ -143,6 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--male-ref", type=Path, help="voz masculina (kitten)")
     sd.add_argument("--tags", action="store_true", help="emoção pela nota (kitten)")
     sd.add_argument("--suffix", default="", help="sufixo do arquivo de saída")
+    sd.add_argument("--emotions", type=Path, help="pasta com <short>.emotion.json")
 
     vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
                         "tts-chatterbox)")
@@ -155,6 +156,11 @@ def build_parser() -> argparse.ArgumentParser:
     vb.add_argument("--ref", type=Path, action="append", help="referência para clonagem")
     vb.add_argument("--texts", required=True, type=Path)
     vb.add_argument("--out", required=True, type=Path)
+
+    em = sub.add_parser("emotion", help="emoção ouvida no áudio original (venv llm)")
+    em.add_argument("--work", required=True, type=Path)
+    em.add_argument("--out", required=True, type=Path)
+    em.add_argument("--model", default="google/gemma-4-12B-it")
 
     op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
     op.add_argument("--inputs", required=True, type=Path)
@@ -186,7 +192,8 @@ def main(argv: list[str] | None = None) -> None:
 
         slice_dub.run(args.work, args.script, args.out, engine=args.engine,
                       female_ref=args.female_ref, only=args.only,
-                      male_ref=args.male_ref, tags=args.tags, suffix=args.suffix)
+                      male_ref=args.male_ref, tags=args.tags, suffix=args.suffix,
+                      emotions_dir=args.emotions)
     elif args.comando == "voice-refs":
         from workers import voice_refs_dev
 
@@ -196,6 +203,10 @@ def main(argv: list[str] | None = None) -> None:
         from workers import voice_bench_dev
 
         voice_bench_dev.run(args.engine, args.texts, args.out, args.ref)
+    elif args.comando == "emotion":
+        from workers import emotion_dev
+
+        emotion_dev.run(args.work, args.out, args.model)
     elif args.comando == "opus":
         from workers import opus_mt
 
