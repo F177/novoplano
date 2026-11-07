@@ -128,6 +128,7 @@ def _model_tag(model: str) -> str:
 def cmd_script(args: argparse.Namespace) -> None:
     config = _pod()
     _upload_code(config)
+    run_on_pod(config, f"mkdir -p {REMOTE}")
     upload_to_pod(config, str(WORK / "lines"), f"{REMOTE}/lines")
     tag = _model_tag(args.model)
     _run_in_venv(config, "llm", f"script --inputs {REMOTE}/lines --out {REMOTE}/script/{tag} "
@@ -141,6 +142,7 @@ def cmd_script(args: argparse.Namespace) -> None:
 def cmd_opus(_: argparse.Namespace) -> None:
     config = _pod()
     _upload_code(config)
+    run_on_pod(config, f"mkdir -p {REMOTE}")
     upload_to_pod(config, str(WORK / "lines"), f"{REMOTE}/lines")
     _run_in_venv(config, "llm", f"opus --inputs {REMOTE}/lines --out {REMOTE}/opus", {})
     download_from_pod(config, f"{REMOTE}/opus", str(WORK / "opus"))
