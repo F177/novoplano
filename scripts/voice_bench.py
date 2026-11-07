@@ -61,7 +61,7 @@ def summarize(records: list[dict[str, Any]]) -> list[tuple[str, float, int]]:
 
 
 def _handler(items: list[dict[str, Any]], texts: list[str], labels: Path,
-             tokens: dict[str, str]) -> type[BaseHTTPRequestHandler]:
+             tokens: dict[str, str], audio_dir: Path) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str) -> None:
             self.send_response(code)
@@ -85,7 +85,7 @@ def _handler(items: list[dict[str, Any]], texts: list[str], labels: Path,
                 return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
             m = re.fullmatch(r"/audio/(\w+)", self.path)
             if m and m[1] in tokens:
-                return self._send(200, (BENCH / "audio" / tokens[m[1]]).read_bytes(), "audio/wav")
+                return self._send(200, (audio_dir / tokens[m[1]]).read_bytes(), "audio/wav")
             self._send(404, b"nao encontrado", "text/plain")
 
         def do_POST(self) -> None:  # noqa: N802
@@ -111,6 +111,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("cmd", choices=["serve", "results"])
     parser.add_argument("--sessao", default="timbre-2026-11-06")
     parser.add_argument("--port", type=int, default=8767)
+    parser.add_argument("--audio", default="audio", help="subpasta de .cache/voicebench")
     args = parser.parse_args(argv)
     labels = LABELS / f"{args.sessao}.jsonl"
     if args.cmd == "results":
@@ -118,12 +119,14 @@ def main(argv: list[str] | None = None) -> None:
         for voice, mean, n in summarize(records):
             print(f"{mean:4.2f}  ({n:2d} notas)  {voice}")
         return
-    names = sorted(p.name for p in (BENCH / "audio").glob("*.wav"))
+    audio_dir = BENCH / args.audio
+    names = sorted(p.name for p in audio_dir.glob("*.wav"))
     rng = random.Random(f"{args.sessao}-tokens")
     tokens = {f"c{rng.randrange(16**8):08x}": n for n in names}
     items = build_items(names, seed=hash(args.sessao) & 0xFFFF)
     texts = json.loads((BENCH / "texts.json").read_text(encoding="utf-8"))
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), _handler(items, texts, labels, tokens))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port),
+                                 _handler(items, texts, labels, tokens, audio_dir))
     print(f"{len(names)} clipes em http://127.0.0.1:{args.port} (Ctrl+C encerra)", flush=True)
     server.serve_forever()
 

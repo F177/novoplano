@@ -144,7 +144,9 @@ def build_parser() -> argparse.ArgumentParser:
     vr.add_argument("--out", required=True, type=Path)
 
     vb = sub.add_parser("voice-bench", help="benchmark de timbre com vozes embutidas")
-    vb.add_argument("engine", choices=["kitten", "kokoro", "qwen", "chatterbox"])
+    vb.add_argument("engine", choices=["kitten", "kokoro", "qwen", "chatterbox",
+                                       "kitten-clone", "chatterbox-clone"])
+    vb.add_argument("--ref", type=Path, action="append", help="referência para clonagem")
     vb.add_argument("--texts", required=True, type=Path)
     vb.add_argument("--out", required=True, type=Path)
 
@@ -185,7 +187,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.comando == "voice-bench":
         from workers import voice_bench_dev
 
-        voice_bench_dev.run(args.engine, args.texts, args.out)
+        voice_bench_dev.run(args.engine, args.texts, args.out, args.ref)
     elif args.comando == "opus":
         from workers import opus_mt
 
