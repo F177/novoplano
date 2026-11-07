@@ -135,6 +135,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out", required=True, type=Path)
     sp.add_argument("--model", choices=["htdemucs", "roformer"], default="htdemucs")
 
+    kl = sub.add_parser("kitten-lora", help="LoRA por voz no KittenTTS 2 (venv tts-kitten)")
+    kl.add_argument("--voice", action="append", required=True,
+                    help="<nome da voz>=<pasta com full.wav, meta.json e ref_*.wav>")
+    kl.add_argument("--out", required=True, type=Path)
+    kl.add_argument("--epochs", type=int, default=30)
+    kl.add_argument("--lr", type=float, default=1e-4)
+    kl.add_argument("--rank", type=int, default=16)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -149,6 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--suffix", default="", help="sufixo do arquivo de saída")
     sd.add_argument("--emotions", type=Path, help="pasta com <short>.emotion.json")
     sd.add_argument("--cfg-weight", type=float, help="cfg_weight fixo (chatterbox-v3-orig)")
+    sd.add_argument("--lora", type=Path, help="pasta com um LoRA por voz (kitten)")
 
     vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
                         "tts-chatterbox)")
@@ -192,13 +201,20 @@ def main(argv: list[str] | None = None) -> None:
         from workers import separate_dev
 
         separate_dev.run(args.audio_dir, args.out, args.model)
+    elif args.comando == "kitten-lora":
+        from workers import kitten_lora_dev
+
+        voices = dict(v.split("=", 1) for v in args.voice)
+        kitten_lora_dev.train({k: Path(v) for k, v in voices.items()}, args.out,
+                              epochs=args.epochs, lr=args.lr, rank=args.rank)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
         slice_dub.run(args.work, args.script, args.out, engine=args.engine,
                       female_ref=args.female_ref, only=args.only,
                       male_ref=args.male_ref, tags=args.tags, suffix=args.suffix,
-                      emotions_dir=args.emotions, cfg_weight=args.cfg_weight)
+                      emotions_dir=args.emotions, cfg_weight=args.cfg_weight,
+                      lora_dir=args.lora)
     elif args.comando == "voice-refs":
         from workers import voice_refs_dev
 

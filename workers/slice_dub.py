@@ -319,11 +319,16 @@ def _qwen_engine(out_dir: Path) -> tuple[Any, dict[str, Any]]:
                    "pools": {g: [v for v, vg, _ in VOICES if vg == g] for g in ("m", "f")}}
 
 
-def _kitten_engine(female_ref: Path | None,
-                   male_ref: Path | None = None) -> tuple[Any, dict[str, Any]]:
+def _kitten_engine(female_ref: Path | None, male_ref: Path | None = None,
+                   lora_dir: Path | None = None) -> tuple[Any, dict[str, Any]]:
     from kittenml import KittenTTS
 
     model = KittenTTS(KITTEN_MODEL)
+    adapters: list[str] = []
+    if lora_dir is not None:  # LoRA por voz (workers/kitten_lora_dev.py)
+        from workers.kitten_lora_dev import _activate, load_adapters
+
+        adapters = load_adapters(model.model, lora_dir)
     voices: dict[str, dict[str, str]] = {"kitten_portuguese": {"voice": "Portuguese"}}
     pools: dict[str, list[str]] = {"m": ["kitten_portuguese"], "f": []}
     if male_ref is not None:
@@ -334,9 +339,12 @@ def _kitten_engine(female_ref: Path | None,
         pools["f"].append("kitten_clone_f1")
 
     def synth(vid: str, texts: list[str], _styles: Any = None) -> tuple[list[Any], int]:
+        if adapters:
+            _activate(model.model, vid if vid in adapters else None)
         return [model.generate(t, normalize=False, **voices[vid]) for t in texts], model.sample_rate
 
-    return synth, {"tts": KITTEN_MODEL, "vozes": voices, "pools": pools}
+    return synth, {"tts": KITTEN_MODEL, "vozes": voices, "pools": pools,
+                   "lora": {"dir": str(lora_dir), "vozes": adapters} if lora_dir else None}
 
 
 def _chatterbox_engine(female_ref: Path | None, male_ref: Path | None,
@@ -521,7 +529,8 @@ def line_style(engine: str, heard: dict[str, Any] | None, delivery: str) -> Any:
 def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         female_ref: Path | None = None, only: list[str] | None = None,
         male_ref: Path | None = None, tags: bool = False, suffix: str = "",
-        emotions_dir: Path | None = None, cfg_weight: float | None = None) -> None:
+        emotions_dir: Path | None = None, cfg_weight: float | None = None,
+        lora_dir: Path | None = None) -> None:
     import librosa
     import numpy as np
     import soundfile as sf
@@ -529,7 +538,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
 
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref),
+    engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref, lora_dir),
                "chatterbox": lambda: _chatterbox_engine(female_ref, male_ref),
                "chatterbox-v3": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
                "chatterbox-v3-orig": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
