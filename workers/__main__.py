@@ -138,6 +138,11 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
     sd.add_argument("--out", required=True, type=Path)
 
+    vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
+                        "tts-chatterbox)")
+    vr.add_argument("model", choices=["voxcpm", "chatterbox"])
+    vr.add_argument("--out", required=True, type=Path)
+
     op = sub.add_parser("opus", help="braço OPUS-MT por fala (venv llm, T1.3)")
     op.add_argument("--inputs", required=True, type=Path)
     op.add_argument("--out", required=True, type=Path)
@@ -167,6 +172,11 @@ def main(argv: list[str] | None = None) -> None:
         from workers import slice_dub
 
         slice_dub.run(args.work, args.script, args.out)
+    elif args.comando == "voice-refs":
+        from workers import voice_refs_dev
+
+        {"voxcpm": voice_refs_dev.run_voxcpm,
+         "chatterbox": voice_refs_dev.run_chatterbox}[args.model](args.out)
     elif args.comando == "opus":
         from workers import opus_mt
 
