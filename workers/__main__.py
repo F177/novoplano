@@ -129,9 +129,11 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--max-model-len", type=int, default=16384)
     sc.add_argument("--gpu-memory-utilization", type=float, default=0.9)
 
-    sp = sub.add_parser("separate-dev", help="htdemucs provisório (venv asr, T1.2b)")
+    sp = sub.add_parser("separate-dev",
+                        help="separação provisória (htdemucs: venv asr; roformer: venv sep)")
     sp.add_argument("--audio-dir", required=True, type=Path)
     sp.add_argument("--out", required=True, type=Path)
+    sp.add_argument("--model", choices=["htdemucs", "roformer"], default="htdemucs")
 
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
@@ -189,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.comando == "separate-dev":
         from workers import separate_dev
 
-        separate_dev.run(args.audio_dir, args.out)
+        separate_dev.run(args.audio_dir, args.out, args.model)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
