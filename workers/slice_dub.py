@@ -24,7 +24,9 @@ DESIGN_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
 CLONE_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 WATERMARK_MODEL = "audioseal_wm_16bits"
 LANGUAGE = "Portuguese"
-FEMALE_F0_HZ = 165.0  # não calibrado
+# Quartil inferior do F0: fala agitada sobe a mediana de homens para 170–185 Hz (achado na
+# fatia, 2026-11-06). Não calibrado; a T2.3 troca isto por classificador de gênero.
+FEMALE_F0_P25_HZ = 170.0
 REF_TEXT = ("Fala, galera! Hoje eu vou contar uma história que aconteceu comigo semana passada, "
             "e vocês não vão acreditar no final.")
 VOICES = [  # (id, gênero, descrição para o VoiceDesign)
@@ -58,7 +60,7 @@ def _speaker_genders(lines: list[dict[str, Any]], vocals: Any, sr: int) -> dict[
                                      fmin=65, fmax=400, sr=16000)
         f0s.setdefault(ln["speaker"], []).extend(f0[voiced & ~np.isnan(f0)].tolist())
     speakers = {ln["speaker"] for ln in lines}
-    return {s: "f" if f0s.get(s) and float(np.median(f0s[s])) > FEMALE_F0_HZ else "m"
+    return {s: "f" if f0s.get(s) and float(np.percentile(f0s[s], 25)) > FEMALE_F0_P25_HZ else "m"
             for s in speakers}
 
 
