@@ -1,8 +1,16 @@
 """Tipos centrais, palavra (ASR + diarização) e fala, e a montagem das falas (T1.1).
 
 A fala é a unidade atômica do pipeline (CLAUDE.md): roteiro, síntese,
-revisão e edição acontecem por fala. Uma fala se fecha em fim de frase ou em
-troca de locutor; não há duração mínima nem fusão por duração.
+revisão e edição acontecem por fala. Uma fala se fecha em fim de frase; não há
+duração mínima nem fusão por duração.
+
+Troca de locutor no meio da frase só abre fala nova se o outro locutor disser
+pelo menos `MIN_TURN_WORDS` palavras. Trocas mais curtas são tratadas como erro
+da diarização (2026-11-07: "I / don't even know…" e "Here / you go" partidos
+entre duas pessoas no vídeo da dívida) e as palavras ficam com quem fala o
+resto da frase; numa frase só de trechos curtos, com quem fala mais tempo.
+Interjeição de verdade costuma vir pontuada pelo ASR ("Yeah.") e fica separada.
+Fala rápida que o ASR devolve sem pontuação continua cortada nas trocas longas.
 
 A janela de uma fala vai do fim da fala anterior que a bloqueia até o início
 da próxima que a bloqueia. Bloqueia: qualquer fala do mesmo locutor, e fala de
@@ -72,6 +80,8 @@ _ABBREVIATIONS = frozenset({
 _SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*$")
 # Garante start < end numa fala de uma palavra com tempo degenerado vindo do ASR.
 MIN_LINE_SECONDS = 0.01
+# Menos palavras que isto de outro locutor no meio da frase = erro da diarização. Não calibrado.
+MIN_TURN_WORDS = 3
 
 
 def ends_sentence(text: str) -> bool:
@@ -86,15 +96,54 @@ def ends_sentence(text: str) -> bool:
     return True
 
 
-def _group_words(words: Sequence[Word]) -> list[list[Word]]:
-    groups: list[list[Word]] = []
+def _sentences(words: Sequence[Word]) -> list[list[Word]]:
+    sentences: list[list[Word]] = []
     for word in sorted(words, key=lambda w: (w.start, w.end)):
-        if not groups or groups[-1][-1].speaker != word.speaker or ends_sentence(
-                groups[-1][-1].text):
-            groups.append([word])
+        if not sentences or ends_sentence(sentences[-1][-1].text):
+            sentences.append([word])
         else:
-            groups[-1].append(word)
-    return groups
+            sentences[-1].append(word)
+    return sentences
+
+
+def _relabel(words: Sequence[Word], speaker: str) -> list[Word]:
+    return [w if w.speaker == speaker else w.model_copy(update={"speaker": speaker})
+            for w in words]
+
+
+def _turns(sentence: list[Word]) -> list[list[Word]]:
+    """Divide uma frase nas trocas de locutor longas; trechos curtos ficam com o vizinho."""
+    runs: list[list[Word]] = []
+    for word in sentence:
+        if runs and runs[-1][-1].speaker == word.speaker:
+            runs[-1].append(word)
+        else:
+            runs.append([word])
+    if len(runs) == 1:
+        return runs
+    if all(len(r) < MIN_TURN_WORDS for r in runs):
+        talk: dict[str, float] = {}
+        for w in sentence:
+            talk[w.speaker] = talk.get(w.speaker, 0.0) + w.end - w.start
+        return [_relabel(sentence, max(talk, key=lambda s: talk[s]))]
+    turns: list[list[Word]] = []
+    pending: list[Word] = []  # trecho curto antes do primeiro trecho longo
+    for run in runs:
+        if len(run) >= MIN_TURN_WORDS:
+            if turns and turns[-1][0].speaker == run[0].speaker:
+                turns[-1].extend(run)
+            else:
+                turns.append(_relabel(pending, run[0].speaker) + run)
+            pending = []
+        elif turns:
+            turns[-1].extend(_relabel(run, turns[-1][0].speaker))
+        else:
+            pending.extend(run)
+    return turns
+
+
+def _group_words(words: Sequence[Word]) -> list[list[Word]]:
+    return [turn for sentence in _sentences(words) for turn in _turns(sentence)]
 
 
 def build_lines(words: Sequence[Word], audio_end: float | None = None) -> list[Line]:

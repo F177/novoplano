@@ -89,14 +89,47 @@ def test_short_line_is_never_merged() -> None:
     assert lines[1].duration == pytest.approx(0.3)
 
 
-def test_no_line_crosses_a_speaker_change() -> None:
-    words = [_w("so", 0, .2, "A"), _w("wait", .2, .4, "B"), _w("what", .4, .6, "A"),
-             _w("now", .6, .8, "A")]
-    lines = build_lines(words)
+def _seq(spec: str, t0: float = 0.0, dur: float = 0.2) -> list[Word]:
+    """'A:I B:don't B:know.' → palavras seguidas de `dur` s."""
+    out = []
+    for i, tok in enumerate(spec.split()):
+        spk, text = tok.split(":", 1)
+        out.append(_w(text, t0 + i * dur, t0 + (i + 1) * dur, spk))
+    return out
+
+
+def test_short_speaker_flip_inside_a_sentence_is_absorbed() -> None:
+    # Vídeo da dívida: a diarização deu "I" a outra pessoa no meio da frase.
+    lines = build_lines(_seq("A:I B:don't B:even B:know B:how B:to B:pay."))
     assert [(ln.speaker, ln.source_text) for ln in lines] == [
-        ("A", "so"), ("B", "wait"), ("A", "what now")]
+        ("B", "I don't even know how to pay.")]
+    assert {w.speaker for w in lines[0].words} == {"B"}
+
+
+def test_short_flip_in_the_middle_goes_to_the_previous_speaker() -> None:
+    lines = build_lines(_seq("A:so A:then A:wait B:what A:now A:we A:go."))
+    assert [(ln.speaker, ln.source_text) for ln in lines] == [
+        ("A", "so then wait what now we go.")]
+
+
+def test_sentence_of_short_runs_goes_to_who_talks_longest() -> None:
+    words = [_w("Here", 0.0, 0.2, "B"), _w("you", 0.2, 0.5, "A"), _w("go.", 0.5, 0.9, "A")]
+    assert [(ln.speaker, ln.source_text) for ln in build_lines(words)] == [("A", "Here you go.")]
+
+
+def test_long_speaker_change_without_punctuation_still_splits() -> None:
+    # Fala rápida que o ASR devolveu sem pontuação: a troca longa continua cortando.
+    lines = build_lines(_seq("A:she's A:paying A:for A:that B:what B:are B:you B:talking"))
+    assert [(ln.speaker, ln.source_text) for ln in lines] == [
+        ("A", "she's paying for that"), ("B", "what are you talking")]
     for ln in lines:
         assert {w.speaker for w in ln.words} == {ln.speaker}
+
+
+def test_punctuated_interjection_stays_its_own_line() -> None:
+    lines = build_lines(_seq("A:So A:I A:said. B:Yeah. A:And A:then A:left."))
+    assert [(ln.speaker, ln.source_text) for ln in lines] == [
+        ("A", "So I said."), ("B", "Yeah."), ("A", "And then left.")]
 
 
 def test_same_speaker_splits_at_sentence_end() -> None:
