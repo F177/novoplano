@@ -64,3 +64,13 @@ def test_select_style_balances_neutral_against_expressive() -> None:
     assert sum(r["emotion"] == "angry" for r in picked) == 3
     assert sum(r["emotion"] == "mundane" for r in picked) == 3
     assert not any(r["emotion"] == "excited" for r in picked)
+
+
+def test_select_style_caps_each_emotion() -> None:
+    rows = ([{"emotion": "contemplative", "intensity": 2, "valid": True}] * 50
+            + [{"emotion": "angry", "intensity": 3, "valid": True}] * 5
+            + [{"emotion": "mundane", "intensity": 1, "valid": True}] * 100)
+    picked = select_style(rows, neutral_ratio=0.5, max_per_emotion=10)
+    assert sum(r["emotion"] == "contemplative" for r in picked) == 10
+    assert sum(r["emotion"] == "angry" for r in picked) == 5
+    assert sum(r["emotion"] == "mundane" for r in picked) == 7

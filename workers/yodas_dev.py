@@ -168,11 +168,23 @@ def emotion(manifest: Path, out: Path, model: str) -> None:
 
 
 def select_style(rows: list[dict[str, Any]], neutral_ratio: float = 1.0,
-                 max_examples: int | None = None, seed: int = 0) -> list[dict[str, Any]]:
-    """Frases emotivas (intensidade ≥ 2) mais `neutral_ratio` vezes esse número de neutras."""
+                 max_examples: int | None = None, seed: int = 0,
+                 max_per_emotion: int | None = None) -> list[dict[str, Any]]:
+    """Frases emotivas (intensidade ≥ 2), no máximo `max_per_emotion` por emoção, mais
+    `neutral_ratio` vezes esse número de neutras.
+
+    O teto por emoção evita que a emoção mais comum domine: no YODAS pt, "contemplative"
+    (narração calma) teve 1.668 frases e "angry", 50 (2026-11-07).
+    """
     rng = random.Random(seed)
-    expressive = [r for r in rows if r.get("valid") and r["emotion"] != "mundane"
-                  and r["intensity"] >= 2]
+    by_emotion: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if r.get("valid") and r["emotion"] != "mundane" and r["intensity"] >= 2:
+            by_emotion[r["emotion"]].append(r)
+    expressive = []
+    for group in by_emotion.values():
+        rng.shuffle(group)
+        expressive += group[:max_per_emotion] if max_per_emotion else group
     neutral = [r for r in rows if r.get("valid") and r["emotion"] == "mundane"]
     rng.shuffle(neutral)
     picked = expressive + neutral[:int(len(expressive) * neutral_ratio)]

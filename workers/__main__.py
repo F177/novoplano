@@ -161,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     ks.add_argument("--neutral-ratio", type=float, default=1.0)
     ks.add_argument("--max-examples", type=int)
     ks.add_argument("--eval-every", type=int, default=500)
+    ks.add_argument("--max-per-emotion", type=int, default=600)
 
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
@@ -239,7 +240,8 @@ def main(argv: list[str] | None = None) -> None:
 
         kitten_lora_dev.train_style(args.manifest, args.out, name=args.name, epochs=args.epochs,
                                     lr=args.lr, rank=args.rank, neutral_ratio=args.neutral_ratio,
-                                    max_examples=args.max_examples, eval_every=args.eval_every)
+                                    max_examples=args.max_examples, eval_every=args.eval_every,
+                                    max_per_emotion=args.max_per_emotion)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 

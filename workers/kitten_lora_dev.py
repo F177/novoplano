@@ -231,7 +231,7 @@ def train(voices: dict[str, Path], out_dir: Path, epochs: int = 30, lr: float = 
 def train_style(manifest: Path, out_dir: Path, name: str = "kitten_estilo_ptbr",
                 epochs: int = 1, lr: float = 1e-4, rank: int = 32, neutral_ratio: float = 1.0,
                 max_examples: int | None = None, min_sim: float = 0.7, eval_every: int = 500,
-                seed: int = 0) -> None:
+                seed: int = 0, max_per_emotion: int | None = 600) -> None:
     """LoRA de estilo: fala espontânea pt-BR de muitos locutores (YODAS), emoção etiquetada.
 
     A referência de cada frase é outra frase do mesmo vídeo com a voz mais parecida (cosseno do
@@ -253,7 +253,7 @@ def train_style(manifest: Path, out_dir: Path, name: str = "kitten_estilo_ptbr",
     random.seed(seed)
     torch.manual_seed(seed)
     rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
-    picked = select_style(rows, neutral_ratio, max_examples, seed)
+    picked = select_style(rows, neutral_ratio, max_examples, seed, max_per_emotion)
     tts = KittenTTS(KITTEN_MODEL)
     tm = tts.token_map
     videos = {r["video"] for r in picked}
@@ -261,19 +261,34 @@ def train_style(manifest: Path, out_dir: Path, name: str = "kitten_estilo_ptbr",
     for r in rows:
         if r["video"] in videos and r["segundos"] >= 3.0:
             by_video[r["video"]].append(r)
-    raw = {r["id"]: np.asarray(tts.speaker_encoder(r["wav"]), np.float32)
-           for rs in by_video.values() for r in rs}
-    raw.update({r["id"]: np.asarray(tts.speaker_encoder(r["wav"]), np.float32)
-                for r in picked if r["id"] not in raw})
+    def speaker(path: str) -> Any:
+        try:  # trecho que fica vazio depois do corte de silêncio quebra o codificador
+            return np.asarray(tts.speaker_encoder(path), np.float32)
+        except RuntimeError:
+            return None
+
+    raw = {r["id"]: speaker(r["wav"]) for rs in by_video.values() for r in rs}
+    raw.update({r["id"]: speaker(r["wav"]) for r in picked if r["id"] not in raw})
+    def spoken(r: dict[str, Any]) -> str | None:
+        try:  # legenda que o normalizador do projeto não cobre (ex.: ordinal > 1000) fica fora
+            return text_utils.normalize_text(normalize(r["texto"]), normalize=False)
+        except ValueError:
+            return None
+
+    texts = {r["id"]: spoken(r) for rs in by_video.values() for r in rs}
+    texts.update({r["id"]: spoken(r) for r in picked if r["id"] not in texts})
+    raw = {k: v for k, v in raw.items() if v is not None and texts.get(k)}
     unit = {k: v / (np.linalg.norm(v) + 1e-8) for k, v in raw.items()}
+    picked = [r for r in picked if r["id"] in unit]
+    by_video = {v: [r for r in rs if r["id"] in unit] for v, rs in by_video.items()}
 
     def text_of(r: dict[str, Any]) -> str:
-        return text_utils.normalize_text(normalize(r["texto"]), normalize=False)
+        return texts[r["id"]]
 
     refs: dict[str, dict[str, Any]] = {}
     examples, skipped = [], 0
     for r in picked:
-        cands = [(float(unit[r["id"]] @ unit[c["id"]]), c) for c in by_video[r["video"]]
+        cands = [(float(unit[r["id"]] @ unit[c["id"]]), c) for c in by_video.get(r["video"], [])
                  if c["id"] != r["id"]]
         if not cands or max(cands, key=lambda x: x[0])[0] < min_sim:
             skipped += 1
@@ -308,4 +323,5 @@ def train_style(manifest: Path, out_dir: Path, name: str = "kitten_estilo_ptbr",
     _fit(tts, name, trn, val, refs, out_dir, epochs, lr, rank, eval_every=eval_every,
          report={"dados": str(manifest), "emocoes_treino": counts, "sem_referencia": skipped,
                  "min_sim": min_sim, "neutras_por_emotiva": neutral_ratio, "seed": seed,
+                 "max_por_emocao": max_per_emotion,
                  "videos_treino": len({e["video"] for e in trn})})
