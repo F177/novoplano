@@ -138,13 +138,15 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
     sd.add_argument("--out", required=True, type=Path)
     sd.add_argument("--engine", default="qwen",
-                    choices=["qwen", "kitten", "chatterbox", "chatterbox-v3", "voxcpm", "moss"])
+                    choices=["qwen", "kitten", "chatterbox", "chatterbox-v3",
+                             "chatterbox-v3-orig", "voxcpm", "moss"])
     sd.add_argument("--female-ref", type=Path, help="voz feminina (kitten, chatterbox)")
     sd.add_argument("--only", action="append", help="só estes Shorts")
     sd.add_argument("--male-ref", type=Path, help="voz masculina (kitten, chatterbox)")
     sd.add_argument("--tags", action="store_true", help="emoção pela nota (kitten)")
     sd.add_argument("--suffix", default="", help="sufixo do arquivo de saída")
     sd.add_argument("--emotions", type=Path, help="pasta com <short>.emotion.json")
+    sd.add_argument("--cfg-weight", type=float, help="cfg_weight fixo (chatterbox-v3-orig)")
 
     vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
                         "tts-chatterbox)")
@@ -194,7 +196,7 @@ def main(argv: list[str] | None = None) -> None:
         slice_dub.run(args.work, args.script, args.out, engine=args.engine,
                       female_ref=args.female_ref, only=args.only,
                       male_ref=args.male_ref, tags=args.tags, suffix=args.suffix,
-                      emotions_dir=args.emotions)
+                      emotions_dir=args.emotions, cfg_weight=args.cfg_weight)
     elif args.comando == "voice-refs":
         from workers import voice_refs_dev
 

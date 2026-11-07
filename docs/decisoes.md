@@ -1,5 +1,38 @@
 # Decisões
 
+## 2026-11-07 — Experimento: emoção da fala original guia a síntese, timbre da biblioteca
+
+**Contexto.** No vídeo da dívida (`mS13Z_za4t0`) o fundador ouviu cinco motores com as mesmas duas
+vozes clonadas: KittenTTS 2 (etiquetas de emoção), Chatterbox V2 e V3 pt-BR (exagero por fala),
+VoxCPM2 (instrução de estilo por fala) e MOSS-TTSD (diálogo inteiro de uma vez). Veredito: "a
+qualidade do áudio tá ruim, a emoção é praticamente inexistente em todos".
+
+**Diagnóstico.** O defeito é comum aos motores, então a causa provável também é: (1) a referência
+masculina é de banda estreita (99% da energia abaixo de 5,3 kHz, 0,1% acima de 8 kHz; a feminina
+tem 12%) e todo clone copia o microfone; (2) as duas referências são conversa calma, e os motores
+copiam o jeito de falar da referência (achado herdado: referência neutra puxa a entrega para o
+neutro). Faixas isoladas para escuta em `.cache/slice/comparacao_divida/diagnostico/`.
+
+**Decisão (experimento, fora do caminho de produção).** O fundador liberou testar a emoção vinda
+da fala original em inglês. Implementação no Chatterbox V3 pt-BR: os tokens de fala que guiam o
+T3 (ritmo, entonação, emoção) vêm do trecho original de cada fala; a identidade de locutor do T3
+e o decodificador S3Gen (timbre) vêm da voz da biblioteca. A voz do criador não é sintetizada
+como áudio em nenhum momento; o trecho original só condiciona a geração. Nada disso é clonagem do
+locutor original para produção: adotar exige nova decisão, com análise de LGPD e da autorização
+do criador.
+
+**Alternativas.** (A) Gravar referências com emoção por voz (neutro, animado, intenso), o plano do
+CLAUDE.md: recomendada, recusada por ora. (B') Sintetizar com a voz do criador e converter o
+timbre depois (conversão de voz): descartada em favor da separação de condicionamento, que não
+gera áudio com a voz do criador.
+
+**Licenças.** Chatterbox Multilingual V3 pt-BR, MIT
+(https://huggingface.co/ResembleAI/Chatterbox-Multilingual-pt-br; código do Space oficial
+ResembleAI/Chatterbox-Multilingual-TTS-pt-br). No mesmo benchmark: VoxCPM2, Apache-2.0
+(https://huggingface.co/openbmb/VoxCPM2); MOSS-TTSD v1.0, Apache-2.0
+(https://huggingface.co/OpenMOSS-Team/MOSS-TTSD-v1.0, código https://github.com/OpenMOSS/MOSS-TTS
+em 934d682); faster-whisper, MIT.
+
 ## 2026-11-06 — Benchmark de timbre: KittenTTS 2 e Chatterbox à frente; Qwen3-TTS por último
 
 **Contexto.** Na fatia ponta a ponta (T1.2b) o fundador apontou o timbre como o maior problema. As

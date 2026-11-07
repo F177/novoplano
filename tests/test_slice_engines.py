@@ -34,3 +34,12 @@ def test_align_lines_tolerates_asr_differences_and_flags_missing_lines() -> None
     cuts = align_lines(["Quanto de dívida?", "Hum.", "Uns vinte mil."], words, total_s=3.5)
     assert cuts[0] is not None and cuts[1] is None and cuts[2] is not None
     assert cuts[0][1] <= cuts[2][0]
+
+
+def test_original_clip_pads_and_widens_short_lines() -> None:
+    from workers.slice_dub import original_clip_bounds
+
+    assert original_clip_bounds(2.0, 5.0, 60.0) == (1.9, 5.1)
+    a, b = original_clip_bounds(10.0, 10.4, 60.0)
+    assert abs((b - a) - 1.5) < 1e-9 and a < 10.0 and b > 10.4
+    assert original_clip_bounds(0.1, 0.3, 60.0)[0] == 0.0

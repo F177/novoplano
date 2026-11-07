@@ -24,6 +24,10 @@ Benchmark de motores expressivos (2026-11-07), mesmas vozes clonadas:
   da emoção ouvida e da nota de entrega do roteiro; venv `tts-voxcpm`;
 - `moss`: MOSS-TTSD v1.0 (Apache-2.0) gera o diálogo inteiro do Short de uma vez, com contexto
   entre falas; o Whisper transcreve o resultado e `align_lines` recorta cada fala. Venv `tts-moss`.
+
+Experimento B (decisão de 2026-11-07, fora do caminho de produção): `chatterbox-v3-orig` condiciona
+os tokens de fala do T3 no trecho original em inglês de cada fala (ritmo, entonação, emoção) e
+mantém a identidade de locutor do T3 e o timbre do S3Gen na voz da biblioteca.
 """
 
 from __future__ import annotations
@@ -337,14 +341,32 @@ def _kitten_engine(female_ref: Path | None,
 
 def _chatterbox_engine(female_ref: Path | None, male_ref: Path | None,
                        v3: bool = False) -> tuple[Any, dict[str, Any]]:
+    import torch
+
+    split = None
     if v3:
         import os
         import sys
 
         sys.path.insert(0, os.environ.get("CHATTERBOX_V3_SRC", "/workspace/cbv3_space"))
-        from chatterbox.src.chatterbox.tts import ChatterboxTTS  # código do Space oficial
+        from chatterbox.src.chatterbox.models.t3.modules.cond_enc import T3Cond
+        from chatterbox.src.chatterbox.tts import ChatterboxTTS, Conditionals  # Space oficial
 
         model = ChatterboxTTS.from_pretrained("cuda")
+        library: dict[str, Any] = {}
+
+        def split(text: str, voice_ref: str, emotion_ref: str, st: dict[str, float]) -> Any:
+            """Tokens de fala guiados pelo trecho original; locutor e timbre da biblioteca."""
+            if voice_ref not in library:
+                model.prepare_conditionals(voice_ref)
+                library[voice_ref] = model.conds
+            lib = library[voice_ref]
+            model.prepare_conditionals(emotion_ref)
+            model.conds = Conditionals(T3Cond(
+                speaker_emb=lib.t3.speaker_emb,
+                cond_prompt_speech_tokens=model.conds.t3.cond_prompt_speech_tokens,
+                emotion_adv=st["exaggeration"] * torch.ones(1, 1, 1)).to(device="cuda"), lib.gen)
+            return model.generate(text, language_id="pt", **st)
     else:
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
@@ -356,10 +378,17 @@ def _chatterbox_engine(female_ref: Path | None, male_ref: Path | None,
             voices[vid] = {"audio_prompt_path": str(ref)}
             pools[g].insert(0, vid)
 
+    def one(vid: str, text: str, st: dict[str, Any]) -> Any:
+        st = dict(st)
+        emotion_ref = st.pop("emotion_ref", None)
+        if emotion_ref is not None and split is not None and "audio_prompt_path" in voices[vid]:
+            return split(text, voices[vid]["audio_prompt_path"], emotion_ref, st)
+        return model.generate(text, language_id="pt", **voices[vid], **st)
+
     def synth(vid: str, texts: list[str],
-              styles: list[dict[str, float]] | None = None) -> tuple[list[Any], int]:
+              styles: list[dict[str, Any]] | None = None) -> tuple[list[Any], int]:
         styles = styles or [dict(CHATTERBOX_BASE)] * len(texts)
-        return [model.generate(t, language_id="pt", **voices[vid], **st).squeeze(0).cpu().numpy()
+        return [one(vid, t, st).squeeze(0).cpu().numpy()
                 for t, st in zip(texts, styles, strict=True)], model.sr
 
     name = "ResembleAI/Chatterbox-Multilingual-pt-br (V3)" if v3 else CHATTERBOX_MODEL
@@ -467,9 +496,22 @@ def _moss_engine(female_ref: Path | None, male_ref: Path | None) -> tuple[Any, d
                    "transcricao_das_referencias": ref_texts}
 
 
+ORIG_PAD_S = 0.1
+ORIG_MIN_S = 1.5  # trecho original curto demais dá poucos tokens de condicionamento
+
+
+def original_clip_bounds(start: float, end: float, total_s: float) -> tuple[float, float]:
+    """Trecho da fala original que guia a entrega: a fala com folga, alargado até 1,5 s."""
+    a, b = start - ORIG_PAD_S, end + ORIG_PAD_S
+    if b - a < ORIG_MIN_S:
+        grow = (ORIG_MIN_S - (b - a)) / 2
+        a, b = a - grow, b + grow
+    return max(0.0, a), min(total_s, b)
+
+
 def line_style(engine: str, heard: dict[str, Any] | None, delivery: str) -> Any:
     """Controle de entrega de uma fala no formato do motor (None: o motor não tem controle)."""
-    if engine in ("chatterbox", "chatterbox-v3"):
+    if engine in ("chatterbox", "chatterbox-v3", "chatterbox-v3-orig"):
         return chatterbox_style(heard)
     if engine == "voxcpm":
         return voxcpm_instruction(heard, delivery)
@@ -479,7 +521,7 @@ def line_style(engine: str, heard: dict[str, Any] | None, delivery: str) -> Any:
 def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         female_ref: Path | None = None, only: list[str] | None = None,
         male_ref: Path | None = None, tags: bool = False, suffix: str = "",
-        emotions_dir: Path | None = None) -> None:
+        emotions_dir: Path | None = None, cfg_weight: float | None = None) -> None:
     import librosa
     import numpy as np
     import soundfile as sf
@@ -490,12 +532,13 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
     engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref),
                "chatterbox": lambda: _chatterbox_engine(female_ref, male_ref),
                "chatterbox-v3": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
+               "chatterbox-v3-orig": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
                "voxcpm": lambda: _voxcpm_engine(female_ref, male_ref),
                "moss": lambda: _moss_engine(female_ref, male_ref),
                "qwen": lambda: _qwen_engine(out_dir)}
     synth, meta = engines[engine]()
     # Sem etiquetas do Kitten no texto; a emoção vai pelos controles ou pela instrução do motor.
-    plain = engine in ("chatterbox", "chatterbox-v3", "voxcpm", "moss")
+    plain = engine in ("chatterbox", "chatterbox-v3", "chatterbox-v3-orig", "voxcpm", "moss")
     marker = AudioSeal.load_generator(WATERMARK_MODEL).cuda().eval()
     load_s = time.perf_counter() - t0
 
@@ -526,6 +569,15 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         delivery = {ln["id"]: out.get("delivery", "")
                     for ln, out in zip(lines, script, strict=True)}
         styles_by_id = {lid: line_style(engine, heard.get(lid), d) for lid, d in delivery.items()}
+        if engine == "chatterbox-v3-orig":  # experimento B: trecho original de cada fala
+            orig_dir = Path(tempfile.mkdtemp(prefix=f"orig_{short}_"))
+            for ln in lines:
+                a, b = original_clip_bounds(ln["start"], ln["end"], len(vocals) / sr)
+                clip = orig_dir / f"{ln['id']}.wav"
+                sf.write(clip, vocals[int(a * sr):int(b * sr)].mean(axis=1), sr)
+                styles_by_id[ln["id"]] = {**styles_by_id[ln["id"]], "emotion_ref": str(clip)}
+                if cfg_weight is not None:
+                    styles_by_id[ln["id"]]["cfg_weight"] = cfg_weight
         dialogue_info: dict[str, Any] = {}
         if engine == "moss":  # diálogo inteiro de uma vez, recortado por fala
             texts = {(ln["id"], v): normalize(out[v])
@@ -568,7 +620,10 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                            "stretch": round(p.stretch, 3), "estouro_s": round(p.overflow_s, 3),
                            "duracoes": {k: round(v, 3) for k, v in durations.items()},
                            "passou_do_fim_do_video_s": round((at + len(wav) - end) / OUT_SR, 3),
-                           "estilo": styles_by_id[ln["id"]]})
+                           "estilo": ({k: v for k, v in styles_by_id[ln["id"]].items()
+                                       if k != "emotion_ref"}
+                                      if isinstance(styles_by_id[ln["id"]], dict)
+                                      else styles_by_id[ln["id"]])})
 
         tag = f"{short}.{engine}{suffix}"
         mix_path = out_dir / f"{tag}.mix.wav"
