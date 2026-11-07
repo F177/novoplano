@@ -35,7 +35,7 @@ mkdir -p "$VENVS" "$LOCKS" "$HF_HOME" /root/setup_logs
 command -v uv >/dev/null || pip install -q uv
 # qwen-tts avisa "SoX could not be found" sem o binário do sistema.
 # ffmpeg: remux da dublagem (fatia T1.2b, depois render T2.9).
-for bin in sox ffmpeg espeak-ng; do
+for bin in sox ffmpeg espeak-ng rubberband-cli; do
   command -v "$bin" >/dev/null || { apt-get update -qq && apt-get install -y -qq "$bin" >/dev/null; }
 done
 
@@ -80,7 +80,8 @@ setup_tts_voxcpm() {
 # Benchmark de timbre (2026-11-06): KittenTTS 2 (Stellon Community License, grátis abaixo de
 # US$ 1 mi) e Kokoro 82M (Apache-2.0); o Kokoro usa espeak-ng para o português.
 setup_tts_kitten() {
-  install_venv tts-kitten torch==2.9.1 torchaudio==2.9.1 kittenml==0.9.7 soundfile
+  install_venv tts-kitten torch==2.9.1 torchaudio==2.9.1 kittenml==0.9.7 audioseal==0.2.0 \
+    soundfile
 }
 setup_tts_kokoro() {
   install_venv tts-kokoro torch==2.9.1 kokoro==0.9.4 "misaki[en]==0.9.4" soundfile

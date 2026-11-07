@@ -137,6 +137,12 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
     sd.add_argument("--out", required=True, type=Path)
+    sd.add_argument("--engine", choices=["qwen", "kitten"], default="qwen")
+    sd.add_argument("--female-ref", type=Path, help="voz feminina (kitten)")
+    sd.add_argument("--only", action="append", help="só estes Shorts")
+    sd.add_argument("--male-ref", type=Path, help="voz masculina (kitten)")
+    sd.add_argument("--tags", action="store_true", help="emoção pela nota (kitten)")
+    sd.add_argument("--suffix", default="", help="sufixo do arquivo de saída")
 
     vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
                         "tts-chatterbox)")
@@ -178,7 +184,9 @@ def main(argv: list[str] | None = None) -> None:
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
-        slice_dub.run(args.work, args.script, args.out)
+        slice_dub.run(args.work, args.script, args.out, engine=args.engine,
+                      female_ref=args.female_ref, only=args.only,
+                      male_ref=args.male_ref, tags=args.tags, suffix=args.suffix)
     elif args.comando == "voice-refs":
         from workers import voice_refs_dev
 
