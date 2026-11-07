@@ -5,7 +5,9 @@ description = "Dublagem automática em lote de Shorts e Reels EN -> pt-BR"
 requires-python = ">=3.12"
 dependencies = [
     "boto3",
+    "numpy",
     "pydantic>=2",
+    "scipy",
 ]
 
 [project.optional-dependencies]

@@ -51,3 +51,12 @@ def test_kitten_voice_id_comes_from_the_recording_folder() -> None:
     from workers.slice_dub import kitten_voice_id
 
     assert kitten_voice_id(Path(".cache/voz_m2/ref_00.wav")) == "kitten_voz_m2"
+
+
+def test_interjection_lines_are_recognized_without_punctuation() -> None:
+    from scripts.remix import is_interjection
+
+    inter = {"ugh", "oh my god", "uh-huh"}
+    assert is_interjection("Ugh.", inter) and is_interjection("Oh my God!", inter)
+    assert is_interjection("Uh-huh.", inter)
+    assert not is_interjection("Ugh, call your dad.", inter)
