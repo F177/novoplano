@@ -8,9 +8,20 @@ def test_normal_fits_at_its_own_start() -> None:
     assert (p.variant, p.start, p.stretch, p.fits) == ("normal", 2.0, 1.0, True)
 
 
-def test_moves_into_previous_silence_before_stretching() -> None:
-    p = plan_line(2.0, 1.0, 4.5, {"normal": 3.0})
-    assert p.stretch == 1.0 and p.start == pytest.approx(1.5) and p.fits
+def test_never_starts_early_even_with_silence_before() -> None:
+    # Regra de 2026-11-07: começa no início original; acelera em vez de entrar no silêncio.
+    p = plan_line(2.0, 1.0, 4.5, {"normal": 2.75})
+    assert p.start == 2.0 and p.stretch == pytest.approx(1.1) and p.fits
+
+
+def test_short_line_ends_early_without_slowing_down() -> None:
+    p = plan_line(2.0, 1.0, 6.0, {"normal": 1.0})
+    assert (p.start, p.stretch, p.fits) == (2.0, 1.0, True)
+
+
+def test_overflow_also_starts_at_the_original_start() -> None:
+    p = plan_line(2.0, 0.0, 3.0, {"normal": 2.0})
+    assert p.start == 2.0 and p.overflow_s == pytest.approx(2.0 / MAX_STRETCH - 1.0)
 
 
 def test_stretches_up_to_the_limit() -> None:
