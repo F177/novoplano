@@ -1,5 +1,37 @@
 # Decisões
 
+## 2026-11-06 — Benchmark de timbre: KittenTTS 2 e Chatterbox à frente; Qwen3-TTS por último
+
+**Contexto.** Na fatia ponta a ponta (T1.2b) o fundador apontou o timbre como o maior problema. As
+referências desenhadas pelo Qwen3-TTS VoiceDesign e pelo VoxCPM2 foram reprovadas de ouvido.
+
+**Medição.** 12 falas reais dos roteiros da fatia, cada modelo com as vozes embutidas em português,
+escuta cega com nota de 1 a 5 só para o timbre, um avaliador (o fundador). Rótulos em
+`evals/human_labels/voicebench/timbre-2026-11-06.jsonl`.
+
+| Voz | Média |
+|---|---|
+| KittenTTS 2 `Portuguese` | 4,33 |
+| Chatterbox Multilingual, voz própria pt | 4,08 |
+| KittenTTS 2 `Portuguese` preset expressivo | 3,58 |
+| Kokoro `pm_santa` / Qwen3-TTS CustomVoice `Ryan` | 3,33 |
+| Kokoro `pm_alex` | 3,08 |
+| Kokoro `pf_dora` | 2,83 |
+| Qwen3-TTS CustomVoice `Serena` | 1,83 |
+
+**Leitura.** Qwen3-TTS, o candidato do plano para a síntese, fica fora da disputa de timbre.
+KittenTTS 2 e Chatterbox não se separam com esta amostra. Kokoro falha em falas de 1–2 palavras.
+Os dois líderes têm uma única voz em português cada: a biblioteca de vozes ainda não tem solução.
+
+**Licenças.** KittenTTS 2 (`KittenML/kitten-tts-2`): Stellon Labs Community License, uso
+comercial gratuito abaixo de US$ 1 milhão de receita anual ou de captação acumulada; exige registro
+na Stellon Labs, aviso "Powered by KittenML" e proíbe usar as saídas para treinar ou destilar
+outro modelo (fine-tune e LoRA do próprio modelo são permitidos). Chatterbox: MIT. Fish Audio Drama
+3 ficou fora: a licença comunitária pede licença paga para oferecer o modelo como serviço.
+
+**Decisão.** Nenhuma adoção ainda. A T1.5 passa a comparar KittenTTS 2 e Chatterbox; Qwen3-TTS sai
+do bake-off de síntese.
+
 ## 2026-11-01 — Fatia ponta a ponta antes da T1.3, portão por revisão rápida, validação com clippers
 
 **Contexto.** Revisão do rumo do projeto. Três semanas depois do início, o pipeline novo ainda não
