@@ -319,6 +319,12 @@ def _qwen_engine(out_dir: Path) -> tuple[Any, dict[str, Any]]:
                    "pools": {g: [v for v, vg, _ in VOICES if vg == g] for g in ("m", "f")}}
 
 
+def kitten_voice_id(ref: Path) -> str:
+    """Nome da voz clonada pela pasta da gravação (`.cache/voz_m2/ref_00.wav` → `kitten_voz_m2`);
+    é também o nome do LoRA dessa voz."""
+    return f"kitten_{Path(ref).parent.name}"
+
+
 def _kitten_engine(female_ref: Path | None, male_ref: Path | None = None,
                    lora_dir: Path | None = None) -> tuple[Any, dict[str, Any]]:
     from kittenml import KittenTTS
@@ -332,15 +338,16 @@ def _kitten_engine(female_ref: Path | None, male_ref: Path | None = None,
     voices: dict[str, dict[str, str]] = {"kitten_portuguese": {"voice": "Portuguese"}}
     pools: dict[str, list[str]] = {"m": ["kitten_portuguese"], "f": []}
     if male_ref is not None:
-        voices["kitten_clone_m1"] = {"reference": str(male_ref)}
-        pools["m"].insert(0, "kitten_clone_m1")
+        voices[kitten_voice_id(male_ref)] = {"reference": str(male_ref)}
+        pools["m"].insert(0, kitten_voice_id(male_ref))
     if female_ref is not None:
-        voices["kitten_clone_f1"] = {"reference": str(female_ref)}
-        pools["f"].append("kitten_clone_f1")
+        voices[kitten_voice_id(female_ref)] = {"reference": str(female_ref)}
+        pools["f"].append(kitten_voice_id(female_ref))
 
     def synth(vid: str, texts: list[str], _styles: Any = None) -> tuple[list[Any], int]:
-        if adapters:
-            _activate(model.model, vid if vid in adapters else None)
+        if adapters:  # LoRA da voz; sem ele, o LoRA de estilo pt-BR, se houver
+            style = next((a for a in adapters if a.startswith("kitten_estilo")), None)
+            _activate(model.model, vid if vid in adapters else style)
         return [model.generate(t, normalize=False, **voices[vid]) for t in texts], model.sample_rate
 
     return synth, {"tts": KITTEN_MODEL, "vozes": voices, "pools": pools,

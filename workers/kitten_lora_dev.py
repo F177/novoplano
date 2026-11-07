@@ -8,8 +8,8 @@ de áudio de cada trecho da gravação da voz.
 - Dados: a gravação inteira da voz (`full.wav`) é transcrita (faster-whisper) e cortada em trechos
   de 3 a 10 s. Cada trecho usa como referência uma das gravações `ref_*.wav` da voz que não se
   sobrepõe a ele; trecho e referência iguais ensinariam o LM a copiar a referência.
-- Um LoRA por voz (CLAUDE.md, biblioteca fixa), guardado na época de menor perda no trecho de
-  validação.
+- Um LoRA por voz (CLAUDE.md, biblioteca fixa), guardado na época de menor perda nos trechos de
+  validação (~10%).
 
 Licença: Stellon Labs Community License permite "fine tune" e "low-rank adaptation"; o LoRA é obra
 derivada (atribuição "Powered by KittenML" e registro para uso comercial continuam valendo).
@@ -107,103 +107,205 @@ def load_adapters(lm: Any, lora_dir: Path) -> list[str]:
     return names
 
 
-def train(voices: dict[str, Path], out_dir: Path, epochs: int = 30, lr: float = 1e-4,
-          rank: int = 16, seed: int = 0) -> None:
+def _fit(tts: Any, name: str, trn: list[dict[str, Any]], val: list[dict[str, Any]],
+         refs: dict[str, dict[str, Any]], out_dir: Path, epochs: int, lr: float, rank: int,
+         eval_every: int | None = None, report: dict[str, Any] | None = None) -> None:
+    """Treina o LoRA `name` e guarda o estado de menor perda na validação.
+
+    Cada exemplo traz `texto`, `audio` (tokens S3), `refs` (chaves de `refs`, que guardam o
+    prefixo de referência e o embedding de locutor) e, opcional, `emocao` (prefixa o controle
+    de emoção do checkpoint, como a inferência faz quando o texto tem etiqueta).
+    """
     import torch
-    from kittenml import KittenTTS
-    from kittenml.kittentts2 import text as text_utils
     from kittenml.kittentts2.prompt import build_generation_prompt
     from peft import LoraConfig, get_peft_model_state_dict, inject_adapter_in_model
     from safetensors.torch import save_file
+
+    t0 = time.perf_counter()
+    lm, tm = tts.model, tts.token_map
+    emotion_ids = tts.tokenizer.encode(tts.emotion_control, add_special_tokens=False)
+    cfg = LoraConfig(r=rank, lora_alpha=2 * rank, lora_dropout=0.05,
+                     target_modules=TARGET_MODULES)
+    inject_adapter_in_model(cfg, lm, adapter_name=name)
+    _activate(lm, name)
+    params = []
+    for n, p in lm.named_parameters():
+        p.requires_grad = "lora_" in n and f".{name}." in n
+        if p.requires_grad:
+            p.data = p.data.float()
+            params.append(p)
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0)
+
+    def loss_of(ex: dict[str, Any], ref_key: str) -> Any:
+        ref = refs[ref_key]
+        prompt = build_generation_prompt(
+            tm, tts.tokenizer.encode(ex["texto"], add_special_tokens=False),
+            reference_prefix=ref["prefix"], emotion_ids=emotion_ids if ex.get("emocao") else None)
+        target = [tm.audio_id_base + t for t in ex["audio"]] + [tm.speech_end_id]
+        ids = torch.tensor([prompt + target], device=tts.device)
+        labels = torch.tensor([[-100] * len(prompt) + target], device=tts.device)
+        lm._pending_speaker_embedding = ref["embedding"]
+        try:
+            return lm(input_ids=ids, labels=labels).loss
+        finally:
+            lm._pending_speaker_embedding = None
+
+    every = eval_every or len(trn)
+    history: list[dict[str, Any]] = []
+    best: tuple[float, Any, int] = (float("inf"), None, -1)
+    losses: list[float] = []
+    step = 0
+    for _ in range(epochs):
+        random.shuffle(trn)
+        for ex in trn:
+            lm.train()
+            loss = loss_of(ex, random.choice(ex["refs"]))
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            opt.step()
+            losses.append(float(loss))
+            step += 1
+            if step % every and step != epochs * len(trn):
+                continue
+            lm.eval()
+            with torch.no_grad():
+                v = sum(float(loss_of(e, e["refs"][0])) for e in val) / max(len(val), 1)
+            history.append({"passo": step, "treino": round(sum(losses) / len(losses), 4),
+                            "validacao": round(v, 4)})
+            losses = []
+            if v < best[0]:
+                state = get_peft_model_state_dict(lm, adapter_name=name)
+                best = (v, {k: t.detach().to(torch.bfloat16).cpu().clone()
+                            for k, t in state.items()}, step)
+            print(json.dumps({"lora": name, **history[-1]}), flush=True)
+
+    for p in params:
+        p.requires_grad = False
+    out = out_dir / name
+    out.mkdir(parents=True, exist_ok=True)
+    save_file(best[1], str(out / "adapter.safetensors"))
+    (out / "config.json").write_text(json.dumps(
+        {"r": rank, "lora_alpha": 2 * rank, "lora_dropout": 0.05,
+         "target_modules": TARGET_MODULES}), encoding="utf-8")
+    (out / "report.json").write_text(json.dumps({
+        "lora": name, "modelo_base": KITTEN_MODEL, "trechos_treino": len(trn),
+        "trechos_validacao": len(val),
+        "segundos_treino": round(sum(e["segundos"] for e in trn), 1),
+        "melhor_passo": best[2], "melhor_validacao": round(best[0], 4),
+        "parametros": {"epocas": epochs, "lr": lr, "rank": rank}, **(report or {}),
+        "historico": history, "segundos": round(time.perf_counter() - t0, 1),
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    _activate(lm, None)
+
+
+def train(voices: dict[str, Path], out_dir: Path, epochs: int = 30, lr: float = 1e-4,
+          rank: int = 16, seed: int = 0) -> None:
+    """Um LoRA por voz, da gravação inteira de cada voz (pasta com full.wav e meta.json)."""
+    import torch
+    from kittenml import KittenTTS
+    from kittenml.kittentts2 import text as text_utils
 
     random.seed(seed)
     torch.manual_seed(seed)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = {vid: _segments(vdir, out_dir / "dados" / vid) for vid, vdir in voices.items()}
     tts = KittenTTS(KITTEN_MODEL)
-    lm, tm = tts.model, tts.token_map
-
     for vid, vdir in voices.items():
-        t0 = time.perf_counter()
         meta = json.loads((vdir / "meta.json").read_text(encoding="utf-8"))
-        refs = [(vdir / r["arquivo"], (r["inicio"], r["fim"])) for r in meta["trechos"]]
-        ref_cache = {str(p): tts._clone_reference(str(p)) for p, _ in refs}
+        spans = {str(vdir / r["arquivo"]): (r["inicio"], r["fim"]) for r in meta["trechos"]}
+        refs = {path: tts._clone_reference(path) for path in spans}
         examples = []
         for ch in data[vid]:
-            free = [str(p) for p, span in refs if not overlaps(span, (ch["inicio"], ch["fim"]))]
-            if not free:
-                continue
-            text = text_utils.normalize_text(ch["texto"], normalize=False)
-            audio = tts.codec.encode_reference(ch["wav"])
-            examples.append({"texto": text, "audio": audio, "refs": free,
-                             "segundos": ch["fim"] - ch["inicio"]})
+            free = [p for p, span in spans.items() if not overlaps(span, (ch["inicio"], ch["fim"]))]
+            if free:
+                examples.append({"texto": text_utils.normalize_text(ch["texto"], normalize=False),
+                                 "audio": tts.codec.encode_reference(ch["wav"]), "refs": free,
+                                 "segundos": ch["fim"] - ch["inicio"]})
         random.shuffle(examples)
-        val, trn = examples[:1], examples[1:]
+        n_val = max(1, len(examples) // 10)  # ~10% para validação, ao menos um trecho
+        _fit(tts, vid, examples[n_val:], examples[:n_val], refs, out_dir, epochs, lr, rank,
+             report={"seed": seed})
 
-        cfg = LoraConfig(r=rank, lora_alpha=2 * rank, lora_dropout=0.05,
-                         target_modules=TARGET_MODULES)
-        inject_adapter_in_model(cfg, lm, adapter_name=vid)
-        _activate(lm, vid)
-        params = []
-        for n, p in lm.named_parameters():
-            p.requires_grad = "lora_" in n and f".{vid}." in n
-            if p.requires_grad:
-                p.data = p.data.float()
-                params.append(p)
-        opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0)
 
-        def loss_of(ex: dict[str, Any], ref_path: str,
-                    cache: dict[str, Any] = ref_cache) -> Any:
-            ref = cache[ref_path]
-            prompt = build_generation_prompt(
-                tm, tts.tokenizer.encode(ex["texto"], add_special_tokens=False),
-                reference_prefix=ref["prefix"])
-            target = [tm.audio_id_base + t for t in ex["audio"]] + [tm.speech_end_id]
-            ids = torch.tensor([prompt + target], device=tts.device)
-            labels = torch.tensor([[-100] * len(prompt) + target], device=tts.device)
-            lm._pending_speaker_embedding = ref["embedding"]
-            try:
-                return lm(input_ids=ids, labels=labels).loss
-            finally:
-                lm._pending_speaker_embedding = None
+def train_style(manifest: Path, out_dir: Path, name: str = "kitten_estilo_ptbr",
+                epochs: int = 1, lr: float = 1e-4, rank: int = 32, neutral_ratio: float = 1.0,
+                max_examples: int | None = None, min_sim: float = 0.7, eval_every: int = 500,
+                seed: int = 0) -> None:
+    """LoRA de estilo: fala espontânea pt-BR de muitos locutores (YODAS), emoção etiquetada.
 
-        history, best = [], (float("inf"), None, -1)
-        for epoch in range(epochs):
-            lm.train()
-            random.shuffle(trn)
-            losses = []
-            for ex in trn:
-                loss = loss_of(ex, random.choice(ex["refs"]))
-                opt.zero_grad()
-                loss.backward()
-                torch.nn.utils.clip_grad_norm_(params, 1.0)
-                opt.step()
-                losses.append(float(loss))
-            lm.eval()
-            with torch.no_grad():
-                v = sum(float(loss_of(ex, ex["refs"][0])) for ex in val) / max(len(val), 1)
-            history.append({"epoca": epoch, "treino": round(sum(losses) / len(losses), 4),
-                            "validacao": round(v, 4)})
-            if v < best[0]:
-                state = get_peft_model_state_dict(lm, adapter_name=vid)
-                best = (v, {k: t.detach().to(torch.bfloat16).cpu().clone()
-                            for k, t in state.items()}, epoch)
-            print(json.dumps({"voz": vid, **history[-1]}), flush=True)
+    A referência de cada frase é outra frase do mesmo vídeo com a voz mais parecida (cosseno do
+    embedding de locutor ≥ `min_sim`), para não misturar locutores no mesmo exemplo. Frase
+    emotiva entra com a etiqueta (`[angry] …`) e o controle de emoção, como na inferência. A
+    validação usa vídeos inteiros separados, para não vazar locutor.
+    """
+    from collections import defaultdict
 
-        for p in params:
-            p.requires_grad = False
-        vout = out_dir / vid
-        vout.mkdir(parents=True, exist_ok=True)
-        save_file(best[1], str(vout / "adapter.safetensors"))
-        (vout / "config.json").write_text(json.dumps(
-            {"r": rank, "lora_alpha": 2 * rank, "lora_dropout": 0.05,
-             "target_modules": TARGET_MODULES}), encoding="utf-8")
-        (vout / "report.json").write_text(json.dumps({
-            "voz": vid, "modelo_base": KITTEN_MODEL, "trechos_treino": len(trn),
-            "trechos_validacao": len(val), "segundos_treino": round(sum(e["segundos"]
-                                                                        for e in trn), 1),
-            "melhor_epoca": best[2], "melhor_validacao": round(best[0], 4),
-            "parametros": {"epocas": epochs, "lr": lr, "rank": rank, "seed": seed},
-            "historico": history, "segundos": round(time.perf_counter() - t0, 1),
-        }, ensure_ascii=False, indent=1), encoding="utf-8")
-        _activate(lm, None)
+    import numpy as np
+    import torch
+    from kittenml import KittenTTS
+    from kittenml.kittentts2 import text as text_utils
+    from kittenml.kittentts2.prompt import build_reference_prefix
+
+    from packages.ptbr.normalize import normalize
+    from workers.yodas_dev import select_style
+
+    random.seed(seed)
+    torch.manual_seed(seed)
+    rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+    picked = select_style(rows, neutral_ratio, max_examples, seed)
+    tts = KittenTTS(KITTEN_MODEL)
+    tm = tts.token_map
+    videos = {r["video"] for r in picked}
+    by_video: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if r["video"] in videos and r["segundos"] >= 3.0:
+            by_video[r["video"]].append(r)
+    raw = {r["id"]: np.asarray(tts.speaker_encoder(r["wav"]), np.float32)
+           for rs in by_video.values() for r in rs}
+    raw.update({r["id"]: np.asarray(tts.speaker_encoder(r["wav"]), np.float32)
+                for r in picked if r["id"] not in raw})
+    unit = {k: v / (np.linalg.norm(v) + 1e-8) for k, v in raw.items()}
+
+    def text_of(r: dict[str, Any]) -> str:
+        return text_utils.normalize_text(normalize(r["texto"]), normalize=False)
+
+    refs: dict[str, dict[str, Any]] = {}
+    examples, skipped = [], 0
+    for r in picked:
+        cands = [(float(unit[r["id"]] @ unit[c["id"]]), c) for c in by_video[r["video"]]
+                 if c["id"] != r["id"]]
+        if not cands or max(cands, key=lambda x: x[0])[0] < min_sim:
+            skipped += 1
+            continue
+        ref = max(cands, key=lambda x: x[0])[1]
+        if ref["id"] not in refs:
+            refs[ref["id"]] = {
+                "prefix": build_reference_prefix(
+                    tm, tts.tokenizer.encode(text_of(ref), add_special_tokens=False),
+                    tts.codec.encode_reference(ref["wav"])),
+                "embedding": tts._speaker_embedding(raw[ref["id"]])}
+        tagged = r["emotion"] != "mundane"
+        examples.append({"texto": (f"[{r['emotion']}] " if tagged else "") + text_of(r),
+                         "emocao": tagged, "audio": tts.codec.encode_reference(r["wav"]),
+                         "refs": [ref["id"]], "segundos": r["segundos"], "video": r["video"],
+                         "emotion": r["emotion"]})
+    vids = sorted({e["video"] for e in examples})
+    random.shuffle(vids)
+    val_vids: set[str] = set()
+    target = min(200, max(20, len(examples) // 50))
+    for v in vids:
+        if sum(e["video"] in val_vids for e in examples) >= target:
+            break
+        val_vids.add(v)
+    val = [e for e in examples if e["video"] in val_vids][:200]
+    trn = [e for e in examples if e["video"] not in val_vids]
+    counts: dict[str, int] = defaultdict(int)
+    for e in trn:
+        counts[e["emotion"]] += 1
+    print(json.dumps({"exemplos": len(examples), "treino": len(trn), "validacao": len(val),
+                      "sem_referencia": skipped, "emocoes": counts}), flush=True)
+    _fit(tts, name, trn, val, refs, out_dir, epochs, lr, rank, eval_every=eval_every,
+         report={"dados": str(manifest), "emocoes_treino": counts, "sem_referencia": skipped,
+                 "min_sim": min_sim, "neutras_por_emotiva": neutral_ratio, "seed": seed,
+                 "videos_treino": len({e["video"] for e in trn})})

@@ -60,5 +60,37 @@
       "\\bpqp\\b"
     ],
     "silabas_por_segundo": 6.0
+  },
+  "dialeto": {
+    "nota": "Separar pt-BR de pt-PT em texto de terceiros (ex.: legendas do YODAS). 'marcas' indicam a variante deste perfil; 'marcas_de_outra_variante', a variante a excluir. Regex sobre texto em minúsculas. Não calibrado (2026-11-07).",
+    "marcas": [
+      "\\bvocês?\\b",
+      "\\ba gente\\b",
+      "\\bné\\b",
+      "\\btá\\b",
+      "\\btô\\b",
+      "\\bpra\\b",
+      "\\b(estou|está|estamos|estão|estava|estavam|tô|tá) \\w+(ando|endo|indo)\\b",
+      "\\bônibus\\b",
+      "\\bcelular(es)?\\b",
+      "\\bgalera\\b",
+      "\\blegal\\b"
+    ],
+    "marcas_de_outra_variante": [
+      "\\bestás\\b",
+      "\\brapariga(s)?\\b",
+      "\\bcasa de banho\\b",
+      "\\bautocarro(s)?\\b",
+      "\\btelemóve(l|is)\\b",
+      "\\b(estou|estás|está|estamos|estão|estava|estavam) a \\w+r\\b",
+      "\\bconvosco\\b",
+      "\\bvós\\b",
+      "\\bfixe\\b",
+      "\\bmiúdo(s)?\\b",
+      "\\bcomboio(s)?\\b",
+      "\\becrã\\b",
+      "\\bpequeno-almoço\\b",
+      "\\btu (tens|estás|podes|queres|sabes|vais)\\b"
+    ]
   }
 }

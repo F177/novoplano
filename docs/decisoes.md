@@ -1,5 +1,34 @@
 # Decisões
 
+## 2026-11-07 — LoRA no KittenTTS 2: por voz e de estilo pt-BR com o YODAS
+
+**Contexto.** Cinco motores com as mesmas vozes clonadas soaram como leitura, sem emoção (2/10 do
+fundador). Os modelos abertos aprendem pt-BR sobretudo com fala lida; as vozes clonadas vieram de
+1 a 13 minutos de conversa calma.
+
+**Decisão (experimento).** Duas camadas de LoRA no modelo de linguagem do KittenTTS 2 (um Qwen3 de
+~1,7B; `workers/kitten_lora_dev.py`):
+1. **Estilo pt-BR**, de muitos locutores: fala espontânea do YODAS em português, só vídeos com
+   marcas de pt-BR e sem marcas de pt-PT (`dialeto` no perfil do idioma), frases emotivas
+   etiquetadas pela emoção que o Gemma 4 12B ouve no áudio, mais uma parte de neutras. Ensina o
+   jeito de falar; nenhum locutor do YODAS vira voz da biblioteca.
+2. **Por voz**, da gravação da própria voz (consentida). A primeira com dados suficientes é a do
+   fundador (13,4 min, `vozes t/voz masculina 2.mp3`).
+
+**Evidência até aqui.** LoRA por voz com 1 a 13 min de monólogo: a perda de validação melhora
+3–14% nas primeiras épocas e depois o modelo decora (`.cache/kitten_lora/*/report.json`). Falta
+de variedade de texto e de emoção, não de minutos, é o limite.
+
+**Licenças.** YODAS, CC BY 3.0 (https://huggingface.co/datasets/espnet/yodas; atribuição a Li et
+al., ASRU 2023; o dataset só contém vídeos com licença Creative Commons). KittenTTS 2, Stellon Labs
+Community License (https://huggingface.co/KittenML/kitten-tts-2): permite "fine tune" e
+"low-rank adaptation" como obra derivada; uso comercial exige registro, "Powered by KittenML" e
+receita/captação abaixo de US$ 1 mi. peft, Apache-2.0. Fora por licença: TAGARELA (CC BY-NC-SA),
+CORAA (CC BY-NC-ND).
+
+**LGPD.** Voz é dado pessoal. O YODAS entra só como dado de treino de estilo, misturado entre
+muitos locutores, sem reproduzir nenhum. Pedidos de remoção ao YODAS valem também aqui.
+
 ## 2026-11-07 — Experimento: emoção da fala original guia a síntese, timbre da biblioteca
 
 **Contexto.** No vídeo da dívida (`mS13Z_za4t0`) o fundador ouviu cinco motores com as mesmas duas

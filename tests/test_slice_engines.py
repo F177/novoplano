@@ -43,3 +43,11 @@ def test_original_clip_pads_and_widens_short_lines() -> None:
     a, b = original_clip_bounds(10.0, 10.4, 60.0)
     assert abs((b - a) - 1.5) < 1e-9 and a < 10.0 and b > 10.4
     assert original_clip_bounds(0.1, 0.3, 60.0)[0] == 0.0
+
+
+def test_kitten_voice_id_comes_from_the_recording_folder() -> None:
+    from pathlib import Path
+
+    from workers.slice_dub import kitten_voice_id
+
+    assert kitten_voice_id(Path(".cache/voz_m2/ref_00.wav")) == "kitten_voz_m2"

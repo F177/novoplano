@@ -143,6 +143,25 @@ def build_parser() -> argparse.ArgumentParser:
     kl.add_argument("--lr", type=float, default=1e-4)
     kl.add_argument("--rank", type=int, default=16)
 
+    yp = sub.add_parser("yodas-prep", help="frases pt-BR do YODAS (venv tts-kitten)")
+    yp.add_argument("--raw", required=True, type=Path, help="pasta do shard (audio/, text/)")
+    yp.add_argument("--out", required=True, type=Path)
+    yp.add_argument("--profile", type=Path, default=Path("evals/languages/pt-BR.json"))
+    ye = sub.add_parser("yodas-emotion", help="emoção de cada frase do YODAS (venv llm)")
+    ye.add_argument("--manifest", required=True, type=Path)
+    ye.add_argument("--out", required=True, type=Path)
+    ye.add_argument("--model", default="google/gemma-4-12B-it")
+    ks = sub.add_parser("kitten-lora-style", help="LoRA de estilo pt-BR (venv tts-kitten)")
+    ks.add_argument("--manifest", required=True, type=Path)
+    ks.add_argument("--out", required=True, type=Path)
+    ks.add_argument("--name", default="kitten_estilo_ptbr")
+    ks.add_argument("--epochs", type=int, default=1)
+    ks.add_argument("--lr", type=float, default=1e-4)
+    ks.add_argument("--rank", type=int, default=32)
+    ks.add_argument("--neutral-ratio", type=float, default=1.0)
+    ks.add_argument("--max-examples", type=int)
+    ks.add_argument("--eval-every", type=int, default=500)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -207,6 +226,20 @@ def main(argv: list[str] | None = None) -> None:
         voices = dict(v.split("=", 1) for v in args.voice)
         kitten_lora_dev.train({k: Path(v) for k, v in voices.items()}, args.out,
                               epochs=args.epochs, lr=args.lr, rank=args.rank)
+    elif args.comando == "yodas-prep":
+        from workers import yodas_dev
+
+        yodas_dev.prep(args.raw, args.out, args.profile)
+    elif args.comando == "yodas-emotion":
+        from workers import yodas_dev
+
+        yodas_dev.emotion(args.manifest, args.out, args.model)
+    elif args.comando == "kitten-lora-style":
+        from workers import kitten_lora_dev
+
+        kitten_lora_dev.train_style(args.manifest, args.out, name=args.name, epochs=args.epochs,
+                                    lr=args.lr, rank=args.rank, neutral_ratio=args.neutral_ratio,
+                                    max_examples=args.max_examples, eval_every=args.eval_every)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
