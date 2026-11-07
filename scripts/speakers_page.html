@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locutores</title>
+<style>
+  :root {
+    --l1: #dbeafe; --l1b: #2563eb; --l2: #ffedd5; --l2b: #ea580c; --l3: #dcfce7; --l3b: #16a34a;
+    --l4: #f3e8ff; --l4b: #9333ea; --l5: #fce7f3; --l5b: #db2777;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f6f6; color: #222; }
+  #app { display: flex; min-height: 100vh; }
+  #lista { width: 190px; flex: none; background: #fff; border-right: 1px solid #ddd; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+  #lista h3 { font-size: 13px; margin: 12px 12px 6px; color: #555; }
+  #lista button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eee; background: #fff; padding: 9px 12px; font-size: 13px; cursor: pointer; font-family: ui-monospace, monospace; }
+  #lista button.on { background: #2b6cb0; color: #fff; }
+  #lista .st { float: right; font-family: system-ui; }
+  #main { flex: 1; min-width: 0; display: flex; gap: 16px; padding: 12px; align-items: flex-start; }
+  #lado { position: sticky; top: 12px; width: 270px; flex: none; }
+  video { width: 100%; max-height: 480px; background: #000; border-radius: 8px; }
+  #vel button { padding: 6px 10px; margin: 6px 4px 0 0; border-radius: 6px; border: 1px solid #999; background: #fff; cursor: pointer; }
+  #vel button.on { background: #333; color: #fff; }
+  #ajuda { font-size: 12.5px; color: #555; line-height: 1.5; margin-top: 10px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; }
+  #ajuda kbd { background: #eee; border: 1px solid #ccc; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #conteudo { flex: 1; min-width: 0; }
+  #barra { position: sticky; top: 0; z-index: 2; background: #f6f6f6; padding-bottom: 8px; }
+  #pinceis { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pincel { padding: 8px 12px; border-radius: 8px; border: 2px solid transparent; font-size: 14px; cursor: pointer; font-weight: 600; }
+  .pincel.on { outline: 3px solid #111; outline-offset: 1px; }
+  .pincel small { font-weight: 400; opacity: .75; }
+  #acoes { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+  #acoes button { padding: 6px 10px; border-radius: 6px; border: 1px solid #999; background: #fff; cursor: pointer; }
+  #acoes button.feito { background: #2f855a; color: #fff; border-color: #2f855a; }
+  #status { color: #555; margin-left: 4px; }
+  .linha { display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+  .linha .play { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #999; background: #fff; cursor: pointer; font-size: 13px; }
+  .linha .t { flex: none; width: 42px; font-size: 11px; color: #888; padding-top: 10px; font-variant-numeric: tabular-nums; }
+  .palavras { display: flex; flex-wrap: wrap; gap: 4px; user-select: none; touch-action: none; }
+  .w { padding: 6px 8px; border-radius: 6px; font-size: 17px; cursor: pointer; border-bottom: 3px solid transparent; }
+  .w.mudou { text-decoration: underline dotted; text-underline-offset: 4px; }
+  .w.agora { box-shadow: 0 0 0 2px #111; }
+  .L1 { background: var(--l1); border-bottom-color: var(--l1b); } .pincel.L1 { border-color: var(--l1b); }
+  .L2 { background: var(--l2); border-bottom-color: var(--l2b); } .pincel.L2 { border-color: var(--l2b); }
+  .L3 { background: var(--l3); border-bottom-color: var(--l3b); } .pincel.L3 { border-color: var(--l3b); }
+  .L4 { background: var(--l4); border-bottom-color: var(--l4b); } .pincel.L4 { border-color: var(--l4b); }
+  .L5 { background: var(--l5); border-bottom-color: var(--l5b); } .pincel.L5 { border-color: var(--l5b); }
+  #vazio { color: #666; padding: 40px; }
+  @media (max-width: 820px) {
+    #app { flex-direction: column; } #lista { width: 100%; max-height: 160px; position: static; }
+    #main { flex-direction: column; } #lado { position: static; width: 100%; } video { max-height: 300px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="lista"><h3>Shorts</h3></div>
+  <div id="main"><div id="vazio">Escolha um Short na lista.</div></div>
+</div>
+<script>
+const D = __DATA__;
+const NOMES = Array.from({length: D.max}, (_, i) => "L" + (i + 1));
+const PAUSA_S = 0.5, MAX_POR_LINHA = 14;
+let S = null;            // {short, words, labels, inicial, concluido}
+let pincel = "L1", ultimo = null, arrastando = false, historico = [], salvarTimer = null, pararEm = null;
+
+function lista() {
+  const el = document.getElementById("lista");
+  el.innerHTML = "<h3>Shorts</h3>" + D.shorts.map(s =>
+    `<button data-s="${s.short}" class="${S && S.short === s.short ? "on" : ""}">${s.short}` +
+    `<span class="st">${s.concluido ? "✓" : s.iniciado ? "•" : ""}</span></button>`).join("");
+}
+
+function linhas(words) {
+  const out = [];
+  let atual = [];
+  words.forEach((w, i) => {
+    if (atual.length && (w.start - words[i - 1].end > PAUSA_S || atual.length >= MAX_POR_LINHA)) {
+      out.push(atual); atual = [];
+    }
+    atual.push(i);
+  });
+  if (atual.length) out.push(atual);
+  return out;
+}
+
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+async function abrir(short) {
+  const r = await fetch(`/short/${short}`);
+  const d = await r.json();
+  S = {short, ...d};
+  historico = []; ultimo = null;
+  lista();
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div id="lado">
+      <video id="v" controls playsinline src="/video/${short}"></video>
+      <div id="vel">${[1, 0.75, 0.5].map(x => `<button data-vel="${x}" class="${x === 1 ? "on" : ""}">${x}×</button>`).join("")}</div>
+      <div id="ajuda">
+        <b>Como usar</b><br>
+        1. Escolha quem fala: botões coloridos ou teclas <kbd>1</kbd>–<kbd>${D.max}</kbd>.<br>
+        2. Clique ou arraste sobre as palavras para pintar.<br>
+        <kbd>Shift</kbd>+clique pinta do último clique até ali.<br>
+        ▶ toca a linha · <kbd>Alt</kbd>+clique toca a partir da palavra.<br>
+        <kbd>Espaço</kbd> play/pausa · <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz.<br>
+        Palavra sublinhada = você mudou o que a máquina tinha dito. Salva sozinho.
+      </div>
+    </div>
+    <div id="conteudo">
+      <div id="barra"><div id="pinceis"></div>
+        <div id="acoes">
+          <button id="desfazer">Desfazer</button>
+          <button id="restaurar">Voltar à máquina</button>
+          <button id="concluir"></button>
+          <span id="status"></span>
+        </div>
+      </div>
+      <div id="linhas">${linhas(S.words).map(ix => `
+        <div class="linha"><button class="play" data-a="${ix[0]}" data-b="${ix[ix.length - 1]}" title="tocar a linha">▶</button>
+          <span class="t">${fmt(S.words[ix[0]].start)}</span>
+          <div class="palavras">${ix.map(i => `<span class="w" data-i="${i}">${esc(S.words[i].text)}</span>`).join("")}</div>
+        </div>`).join("")}</div>
+    </div>`;
+  pintarTudo(); pinceis(); acoes();
+  const v = document.getElementById("v");
+  v.addEventListener("play", laco);
+}
+
+const esc = t => t.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function pintarTudo() {
+  document.querySelectorAll(".w").forEach(el => pintarEl(el));
+}
+function pintarEl(el) {
+  const i = +el.dataset.i;
+  el.className = `w ${S.labels[i]}${S.labels[i] !== S.inicial[i] ? " mudou" : ""}${el.classList.contains("agora") ? " agora" : ""}`;
+}
+
+function pinceis() {
+  const contagem = Object.fromEntries(NOMES.map(n => [n, 0]));
+  S.labels.forEach(l => contagem[l]++);
+  document.getElementById("pinceis").innerHTML = NOMES.map((n, i) =>
+    `<button class="pincel ${n} ${n === pincel ? "on" : ""}" data-p="${n}">${i + 1} · Locutor ${i + 1} <small>${contagem[n]} pal.</small></button>`).join("");
+}
+
+function acoes() {
+  const mudadas = S.labels.filter((l, i) => l !== S.inicial[i]).length;
+  const loc = new Set(S.labels).size;
+  const b = document.getElementById("concluir");
+  b.textContent = S.concluido ? "✓ Concluído" : "Marcar como concluído";
+  b.className = S.concluido ? "feito" : "";
+  document.getElementById("status").textContent =
+    `${loc} locutor${loc > 1 ? "es" : ""} · ${mudadas} palavra${mudadas === 1 ? "" : "s"} corrigida${mudadas === 1 ? "" : "s"}` +
+    (S.salvando ? " · salvando…" : S.salvo ? " · salvo" : "");
+}
+
+let antesDoGesto = null;  // um arrasto inteiro vira um passo do "desfazer"
+function pintar(indices) {
+  const mudam = indices.filter(i => S.labels[i] !== pincel);
+  if (!mudam.length) return;
+  if (antesDoGesto) { historico.push(antesDoGesto); antesDoGesto = null; }
+  else if (!arrastando) historico.push(S.labels.slice());
+  mudam.forEach(i => { S.labels[i] = pincel; pintarEl(document.querySelector(`.w[data-i="${i}"]`)); });
+  pinceis(); agendarSalvar();
+}
+
+function agendarSalvar() {
+  S.salvo = false; S.salvando = true; acoes();
+  clearTimeout(salvarTimer);
+  salvarTimer = setTimeout(salvar, 500);
+}
+async function salvar() {
+  const r = await fetch(`/short/${S.short}`, {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({labels: S.labels, concluido: S.concluido})});
+  S.salvando = false;
+  if (r.ok) {
+    S.salvo = true;
+    const item = D.shorts.find(s => s.short === S.short);
+    item.iniciado = true; item.concluido = S.concluido; lista();
+  } else {
+    document.getElementById("status").textContent = "erro ao salvar: " + await r.text();
+    return;
+  }
+  acoes();
+}
+
+function tocar(a, b) {
+  const v = document.getElementById("v");
+  v.currentTime = Math.max(0, S.words[a].start - 0.05);
+  pararEm = b === null ? null : S.words[b].end + 0.1;
+  v.play();
+}
+
+function laco() {
+  const v = document.getElementById("v");
+  if (!v) return;
+  const t = v.currentTime;
+  if (pararEm !== null && t >= pararEm) { v.pause(); pararEm = null; }
+  const atual = S.words.findIndex(w => t >= w.start && t <= w.end + 0.05);
+  document.querySelectorAll(".w.agora").forEach(el => { if (+el.dataset.i !== atual) el.classList.remove("agora"); });
+  if (atual >= 0) {
+    const el = document.querySelector(`.w[data-i="${atual}"]`);
+    if (!el.classList.contains("agora")) {
+      el.classList.add("agora");
+      const r = el.getBoundingClientRect();
+      if (r.top < 120 || r.bottom > innerHeight - 20) el.scrollIntoView({block: "center", behavior: "smooth"});
+    }
+  }
+  if (!v.paused) requestAnimationFrame(laco);
+}
+
+document.addEventListener("click", e => {
+  const s = e.target.closest("#lista button");
+  if (s) return abrir(s.dataset.s);
+  const p = e.target.closest(".pincel");
+  if (p) { pincel = p.dataset.p; return pinceis(); }
+  const pl = e.target.closest(".play");
+  if (pl) return tocar(+pl.dataset.a, +pl.dataset.b);
+  const vel = e.target.closest("[data-vel]");
+  if (vel) {
+    document.getElementById("v").playbackRate = +vel.dataset.vel;
+    document.querySelectorAll("#vel button").forEach(b => b.classList.toggle("on", b === vel));
+    return;
+  }
+  if (e.target.id === "desfazer") return desfazer();
+  if (e.target.id === "restaurar") {
+    historico.push(S.labels.slice()); S.labels = S.inicial.slice(); pintarTudo(); pinceis(); return agendarSalvar();
+  }
+  if (e.target.id === "concluir") { S.concluido = !S.concluido; return agendarSalvar(); }
+});
+
+function desfazer() {
+  if (!historico.length) return;
+  S.labels = historico.pop(); pintarTudo(); pinceis(); agendarSalvar();
+}
+
+document.addEventListener("pointerdown", e => {
+  const w = e.target.closest(".w");
+  if (!w) return;
+  e.preventDefault();
+  const i = +w.dataset.i;
+  if (e.altKey) return tocar(i, null);
+  if (e.shiftKey && ultimo !== null) {
+    const [a, b] = [Math.min(ultimo, i), Math.max(ultimo, i)];
+    pintar(Array.from({length: b - a + 1}, (_, k) => a + k));
+  } else {
+    antesDoGesto = S.labels.slice();
+    arrastando = true;
+    pintar([i]);
+  }
+  ultimo = i;
+});
+document.addEventListener("pointermove", e => {
+  if (!arrastando) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const w = el && el.closest(".w");
+  if (w) { pintar([+w.dataset.i]); ultimo = +w.dataset.i; }
+});
+document.addEventListener("pointerup", () => { arrastando = false; antesDoGesto = null; });
+
+document.addEventListener("keydown", e => {
+  if (!S || e.target.tagName === "INPUT") return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= D.max) { pincel = "L" + n; return pinceis(); }
+  if (e.key === " ") {
+    e.preventDefault();
+    const v = document.getElementById("v");
+    pararEm = null;
+    return v.paused ? v.play() : v.pause();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); desfazer(); }
+});
+
+lista();
+</script>
+</body>
+</html>
