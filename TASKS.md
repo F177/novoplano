@@ -83,6 +83,20 @@ Mostrar a saída da fatia a 3–5 clippers reais, com marca d'água (AudioSeal) 
 
 **Aceite:** respostas registradas em `docs/`. Se ninguém publicaria nem pagaria, pare e reveja o plano antes da Fase 2.
 
+### T1.2d — Diagnóstico da voz 🤝 (decisão de 2026-11-07)
+Três experimentos, cada um com a decisão escrita antes de rodar, escuta cega:
+- **E1 — a atuação da referência passa para a síntese?** (a) mesma pessoa, trecho calmo × trecho
+  emotivo como referência, mesmas falas; (b) timbre da voz da biblioteca + atuação de um trecho
+  emotivo de outra pessoa (condicionamento separado do Chatterbox V3). Fonte dos trechos: YODAS2.
+- **E2 — onde a qualidade cai?** As mesmas 6 falas em cada etapa: TTS cru → corte e stretch →
+  marca d'água → nível e reamostragem → voz sozinha no tempo → mix final. E voz pronta × clone.
+- **E3 — qual é a barra do clipper?** A melhor versão atual de 3 a 5 Shorts para 2–3 clippers.
+
+**Aceite:** resultado de cada um em `docs/decisoes.md` e o caminho escolhido: E1-b passa → banco
+de atuação do YODAS2 + vozes da biblioteca só com timbre; só E1-a passa → banco gravado por voz
+(roteiro de estilos); nenhum → rever a abordagem (fala-para-fala, voice-over). E2 aponta a etapa
+a consertar antes de qualquer outra coisa.
+
 ### T1.3 — Teste cego de roteiro 👤
 Leia os roteiros contra o vídeo original, sem saber a origem: LLM A × OPUS-MT, LLM B × OPUS-MT, A × B. O braço OPUS-MT é refeito sobre as mesmas falas dos 20 de dev (mesmo modelo `opus-mt-tc-big-en-pt` e tag `>>pob<<` do repo anterior), porque o repo anterior só traduziu 5 Shorts e por segmento.
 

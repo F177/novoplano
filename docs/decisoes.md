@@ -1,5 +1,36 @@
 # Decisões
 
+## 2026-11-07 — Reavaliação da voz: parar de explorar, diagnosticar, banco de atuação do YODAS2
+
+**Contexto.** Dois dias e ~40 versões do vídeo da dívida (`mS13Z_za4t0`, ~6 h de A40): Qwen3-TTS,
+KittenTTS 2, Chatterbox V2/V3 pt-BR, VoxCPM2, MOSS-TTSD, emoção por etiqueta/exagero/instrução,
+emoção guiada pela fala original, RoFormer, início fixo, LoRA por voz, LoRA de estilo do YODAS e
+mixagem casada. Nenhuma ficou boa; a pior foi a soma de LoRA de estilo + mixagem casada (39).
+
+**Erros de processo.** Muitas variáveis por vez, um vídeo só, notas soltas de 1 a 10 em vez da
+comparação cega e do rótulo de três valores, técnica nova antes de diagnosticar, e nenhuma
+validação com clipper.
+
+**O que fica (achados).** Corte por ponto final (falas picadas estragam a entrega); diarização
+erra muito (o pai ao telefone virou "a mulher"); início fixo da fala; o motor não é o gargalo
+(Chatterbox, MOSS e Kitten soaram parecidos: 21, 24, 26); a gravação de referência pesa muito (o
+29 só trocou a referência e virou o pior); emoção não vem de etiqueta nem de parâmetro; LoRA com
+pouco dado ou com legenda que não bate com o áudio piora (sotaque); EQ forte de casamento piora.
+
+**Hipótese central.** Nestes modelos a atuação vem da referência. Solução candidata: banco de
+atuação, com uma referência escolhida por fala pela atuação do original (emoção, intensidade,
+velocidade, variação de tom).
+
+**Decisão.** Parar de explorar motores e técnicas. Rodar o diagnóstico da T1.2d (E1 a E3) com
+decisões escritas antes. Se a atuação puder vir de outra pessoa (E1-b), o banco de atuação vem do
+**YODAS2** (24 kHz, áudio inteiro, cortes e transcrições nossos com Whisper, muitas horas); as
+vozes da biblioteca continuam sendo pessoas com consentimento e só precisam gravar o timbre. Se só
+a própria voz transferir atuação (E1-a), cada voz grava o seu banco por roteiro de estilos.
+Congelados até lá: motores novos, LoRA de estilo, EQ de casamento.
+
+**Regras de experimento.** Uma variável por vez; hipótese e critério de descarte escritos antes;
+pelo menos 3 Shorts; escuta cega; custo de GPU dito antes.
+
 ## 2026-11-07 — LoRA no KittenTTS 2: por voz e de estilo pt-BR com o YODAS
 
 **Contexto.** Cinco motores com as mesmas vozes clonadas soaram como leitura, sem emoção (2/10 do
