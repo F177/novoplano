@@ -24,7 +24,8 @@ def test_label_record_counts_corrections_against_diarization() -> None:
     rec = label_record("s1", words, ["L1", "L2", "L2"], done=True)
     assert (rec["locutores"], rec["locutores_diarizacao"], rec["palavras_corrigidas"]) == (2, 1, 2)
     assert rec["palavras"][1] == {"text": "w1", "start": 0.5, "end": 0.8,
-                                  "diarizacao": "SPEAKER_00", "locutor": "L2"}
+                                  "diarizacao": "SPEAKER_00", "locutor": "L2",
+                                  "fim_de_frase": False}
 
 
 def test_corrected_words_replace_speaker_and_keep_times() -> None:
@@ -39,3 +40,34 @@ def test_corrected_words_refuse_mismatched_asr() -> None:
     rec = label_record("s1", _words(["SPEAKER_00"]), ["L1"], done=False)
     with pytest.raises(ValueError):
         corrected_words({"short": "s1", "words": _words(["SPEAKER_00"] * 2)}, rec)
+
+
+def test_sentence_ends_are_added_and_removed() -> None:
+    words = [{"text": t, "start": i * 0.5, "end": i * 0.5 + 0.3, "speaker": "SPEAKER_00"}
+             for i, t in enumerate(["what", "are", "you", "talking", "about", "is", "she", "Mr."])]
+    ends = [False, False, False, False, True, False, False, True]
+    rec = label_record("s1", words, ["L1"] * 8, done=False, ends=ends)
+    out = corrected_words({"short": "s1", "words": words}, rec)
+    assert [w["text"] for w in out["words"]][3:5] == ["talking", "about."]
+    assert rec["fins_corrigidos"] == 2  # "about" ganhou fim; "Mr." (abreviação) também
+
+
+def test_removing_an_end_keeps_other_punctuation() -> None:
+    words = [{"text": t, "start": i * 0.5, "end": i * 0.5 + 0.3, "speaker": "SPEAKER_00"}
+             for i, t in enumerate(["Here?", "go.\""])]
+    rec = label_record("s1", words, ["L1", "L1"], done=False, ends=[False, True])
+    out = corrected_words({"short": "s1", "words": words}, rec)
+    assert [w["text"] for w in out["words"]] == ["Here", "go.\""]
+
+
+def test_lines_follow_corrected_ends_and_speakers() -> None:
+    from scripts.script_round import lines_record
+
+    texts = ["she's", "paying", "for", "that", "what", "are", "you", "talking", "about"]
+    words = [{"text": t, "start": i * 0.4, "end": i * 0.4 + 0.3, "speaker": "SPEAKER_00"}
+             for i, t in enumerate(texts)]
+    ends = [False, False, False, True, False, False, False, False, True]
+    rec = label_record("s1", words, ["L1"] * 4 + ["L2"] * 5, done=True, ends=ends)
+    lines = lines_record(corrected_words({"short": "s1", "words": words}, rec))["lines"]
+    assert [ln["source_text"] for ln in lines] == ["she's paying for that.",
+                                                  "what are you talking about."]

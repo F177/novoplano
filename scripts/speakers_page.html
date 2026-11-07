@@ -40,6 +40,10 @@
   .palavras { display: flex; flex-wrap: wrap; gap: 4px; user-select: none; touch-action: none; }
   .w { padding: 6px 8px; border-radius: 6px; font-size: 17px; cursor: pointer; border-bottom: 3px solid transparent; }
   .w.mudou { text-decoration: underline dotted; text-underline-offset: 4px; }
+  .w.fim { border-right: 4px solid #111; margin-right: 8px; }
+  .w.fim.fimmudou { border-right-color: #c53030; }
+  #modo.on { background: #111; color: #fff; border-color: #111; }
+  body.cortando .w { cursor: col-resize; }
   .w.agora { box-shadow: 0 0 0 2px #111; }
   .L1 { background: var(--l1); border-bottom-color: var(--l1b); } .pincel.L1 { border-color: var(--l1b); }
   .L2 { background: var(--l2); border-bottom-color: var(--l2b); } .pincel.L2 { border-color: var(--l2b); }
@@ -91,7 +95,7 @@ async function abrir(short) {
   const r = await fetch(`/short/${short}`);
   const d = await r.json();
   S = {short, ...d};
-  historico = []; ultimo = null;
+  historico = []; ultimo = null; cortando = false;
   lista();
   const main = document.getElementById("main");
   main.innerHTML = `
@@ -105,12 +109,16 @@ async function abrir(short) {
         <kbd>Shift</kbd>+clique pinta do último clique até ali.<br>
         ▶ toca a linha · <kbd>Alt</kbd>+clique toca a partir da palavra.<br>
         <kbd>Espaço</kbd> play/pausa · <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz.<br>
-        Palavra sublinhada = você mudou o que a máquina tinha dito. Salva sozinho.
+        Palavra sublinhada = você mudou o que a máquina tinha dito.<br>
+        <b>Fim de frase:</b> a barra preta depois da palavra marca onde a frase termina. Ligue
+        <b>✂ Fim de frase</b> (tecla <kbd>F</kbd>) e clique na última palavra de cada frase para pôr
+        ou tirar a barra (vermelha = mudada por você). Salva sozinho.
       </div>
     </div>
     <div id="conteudo">
       <div id="barra"><div id="pinceis"></div>
         <div id="acoes">
+          <button id="modo">✂ Fim de frase</button>
           <button id="desfazer">Desfazer</button>
           <button id="restaurar">Voltar à máquina</button>
           <button id="concluir"></button>
@@ -135,7 +143,24 @@ function pintarTudo() {
 }
 function pintarEl(el) {
   const i = +el.dataset.i;
-  el.className = `w ${S.labels[i]}${S.labels[i] !== S.inicial[i] ? " mudou" : ""}${el.classList.contains("agora") ? " agora" : ""}`;
+  el.className = `w ${S.labels[i]}${S.labels[i] !== S.inicial[i] ? " mudou" : ""}` +
+    `${S.fins[i] ? " fim" : ""}${S.fins[i] !== S.fins_inicial[i] ? " fimmudou" : ""}` +
+    `${el.classList.contains("agora") ? " agora" : ""}`;
+}
+
+let cortando = false;
+function modoCorte(on) {
+  cortando = on;
+  document.body.classList.toggle("cortando", on);
+  const b = document.getElementById("modo");
+  if (b) b.classList.toggle("on", on);
+}
+const estado = () => ({labels: S.labels.slice(), fins: S.fins.slice()});
+function alternarFim(i) {
+  historico.push(estado());
+  S.fins[i] = !S.fins[i];
+  pintarEl(document.querySelector(`.w[data-i="${i}"]`));
+  agendarSalvar();
 }
 
 function pinceis() {
@@ -147,12 +172,14 @@ function pinceis() {
 
 function acoes() {
   const mudadas = S.labels.filter((l, i) => l !== S.inicial[i]).length;
+  const fins = S.fins.filter((f, i) => f !== S.fins_inicial[i]).length;
   const loc = new Set(S.labels).size;
   const b = document.getElementById("concluir");
   b.textContent = S.concluido ? "✓ Concluído" : "Marcar como concluído";
   b.className = S.concluido ? "feito" : "";
   document.getElementById("status").textContent =
     `${loc} locutor${loc > 1 ? "es" : ""} · ${mudadas} palavra${mudadas === 1 ? "" : "s"} corrigida${mudadas === 1 ? "" : "s"}` +
+    ` · ${fins} fim${fins === 1 ? "" : "s"} de frase mudado${fins === 1 ? "" : "s"}` +
     (S.salvando ? " · salvando…" : S.salvo ? " · salvo" : "");
 }
 
@@ -161,7 +188,7 @@ function pintar(indices) {
   const mudam = indices.filter(i => S.labels[i] !== pincel);
   if (!mudam.length) return;
   if (antesDoGesto) { historico.push(antesDoGesto); antesDoGesto = null; }
-  else if (!arrastando) historico.push(S.labels.slice());
+  else if (!arrastando) historico.push(estado());
   mudam.forEach(i => { S.labels[i] = pincel; pintarEl(document.querySelector(`.w[data-i="${i}"]`)); });
   pinceis(); agendarSalvar();
 }
@@ -173,7 +200,7 @@ function agendarSalvar() {
 }
 async function salvar() {
   const r = await fetch(`/short/${S.short}`, {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({labels: S.labels, concluido: S.concluido})});
+    body: JSON.stringify({labels: S.labels, fins: S.fins, concluido: S.concluido})});
   S.salvando = false;
   if (r.ok) {
     S.salvo = true;
@@ -215,7 +242,7 @@ document.addEventListener("click", e => {
   const s = e.target.closest("#lista button");
   if (s) return abrir(s.dataset.s);
   const p = e.target.closest(".pincel");
-  if (p) { pincel = p.dataset.p; return pinceis(); }
+  if (p) { pincel = p.dataset.p; modoCorte(false); return pinceis(); }
   const pl = e.target.closest(".play");
   if (pl) return tocar(+pl.dataset.a, +pl.dataset.b);
   const vel = e.target.closest("[data-vel]");
@@ -224,16 +251,18 @@ document.addEventListener("click", e => {
     document.querySelectorAll("#vel button").forEach(b => b.classList.toggle("on", b === vel));
     return;
   }
+  if (e.target.id === "modo") return modoCorte(!cortando);
   if (e.target.id === "desfazer") return desfazer();
   if (e.target.id === "restaurar") {
-    historico.push(S.labels.slice()); S.labels = S.inicial.slice(); pintarTudo(); pinceis(); return agendarSalvar();
+    historico.push(estado()); S.labels = S.inicial.slice(); S.fins = S.fins_inicial.slice();
+    pintarTudo(); pinceis(); return agendarSalvar();
   }
   if (e.target.id === "concluir") { S.concluido = !S.concluido; return agendarSalvar(); }
 });
 
 function desfazer() {
   if (!historico.length) return;
-  S.labels = historico.pop(); pintarTudo(); pinceis(); agendarSalvar();
+  ({labels: S.labels, fins: S.fins} = historico.pop()); pintarTudo(); pinceis(); agendarSalvar();
 }
 
 document.addEventListener("pointerdown", e => {
@@ -242,11 +271,12 @@ document.addEventListener("pointerdown", e => {
   e.preventDefault();
   const i = +w.dataset.i;
   if (e.altKey) return tocar(i, null);
+  if (cortando) return alternarFim(i);
   if (e.shiftKey && ultimo !== null) {
     const [a, b] = [Math.min(ultimo, i), Math.max(ultimo, i)];
     pintar(Array.from({length: b - a + 1}, (_, k) => a + k));
   } else {
-    antesDoGesto = S.labels.slice();
+    antesDoGesto = estado();
     arrastando = true;
     pintar([i]);
   }
@@ -263,7 +293,8 @@ document.addEventListener("pointerup", () => { arrastando = false; antesDoGesto 
 document.addEventListener("keydown", e => {
   if (!S || e.target.tagName === "INPUT") return;
   const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= D.max) { pincel = "L" + n; return pinceis(); }
+  if (n >= 1 && n <= D.max) { pincel = "L" + n; modoCorte(false); return pinceis(); }
+  if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey) return modoCorte(!cortando);
   if (e.key === " ") {
     e.preventDefault();
     const v = document.getElementById("v");

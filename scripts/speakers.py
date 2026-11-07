@@ -4,8 +4,10 @@
     python -m scripts.speakers lines              # falas com os locutores corrigidos
 
 A página mostra o vídeo e as palavras do ASR (`.cache/t12/words/`) coloridas pelo locutor da
-diarização. Cada mudança grava em `evals/human_labels/speakers/<short>.json`. O comando `lines`
-refaz as falas com os locutores corrigidos em `.cache/t12/lines_humano/`, sem tocar nas originais.
+diarização, e onde cada frase termina (o Whisper às vezes devolve fala rápida sem pontuação, e aí
+o `lines.py` só corta na troca de locutor). Cada mudança grava em
+`evals/human_labels/speakers/<short>.json`. O comando `lines` refaz as falas com os locutores e os
+fins de frase corrigidos em `.cache/t12/lines_humano/`, sem tocar nas originais.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from packages.pipeline.lines import ends_sentence
 from scripts.listen import byte_range
 from scripts.script_round import lines_record, safe_id
 
@@ -47,25 +50,53 @@ def validate_labels(labels: Any, n_words: int) -> list[str]:
     return labels
 
 
+def initial_ends(words: list[dict[str, Any]]) -> list[bool]:
+    """Fim de frase pela pontuação do ASR (o mesmo critério do `lines.py`)."""
+    return [ends_sentence(w["text"]) for w in words]
+
+
+def validate_ends(ends: Any, n_words: int) -> list[bool]:
+    if not isinstance(ends, list) or len(ends) != n_words or not all(
+            isinstance(x, bool) for x in ends):
+        raise ValueError(f"esperava {n_words} marcas de fim de frase")
+    return ends
+
+
 def label_record(short: str, words: list[dict[str, Any]], labels: list[str],
-                 done: bool) -> dict[str, Any]:
+                 done: bool, ends: list[bool] | None = None) -> dict[str, Any]:
     start = initial_labels(words)
+    start_ends = initial_ends(words)
+    ends = ends if ends is not None else start_ends
     return {
         "short": short, "rotulador": "humano", "em": datetime.now().isoformat(timespec="seconds"),
         "concluido": done, "locutores": len(set(labels)),
         "locutores_diarizacao": len(set(start)),
         "palavras_corrigidas": sum(a != b for a, b in zip(labels, start, strict=True)),
+        "fins_corrigidos": sum(a != b for a, b in zip(ends, start_ends, strict=True)),
         "palavras": [{"text": w["text"], "start": w["start"], "end": w["end"],
-                      "diarizacao": w["speaker"], "locutor": lab}
-                     for w, lab in zip(words, labels, strict=True)],
+                      "diarizacao": w["speaker"], "locutor": lab, "fim_de_frase": end}
+                     for w, lab, end in zip(words, labels, ends, strict=True)],
     }
 
 
+_TRAILING_END = re.compile(r"[.!?…]+(?=[\"'”’)\]]*$)")
+
+
+def _with_end(text: str, end: bool) -> str:
+    """Põe ou tira o fim de frase de uma palavra, mantendo o resto da pontuação."""
+    if end == ends_sentence(text):
+        return text
+    if end:
+        return text.rstrip(",;:") + "."
+    return _TRAILING_END.sub("", text) or text
+
+
 def corrected_words(words_record: dict[str, Any], labels: dict[str, Any]) -> dict[str, Any]:
-    """Registro de palavras com o locutor humano no lugar do da diarização."""
+    """Registro de palavras com o locutor e os fins de frase humanos."""
     if len(labels["palavras"]) != len(words_record["words"]):
         raise ValueError(f"{words_record['short']}: rótulos não batem com as palavras do ASR")
-    words = [{**w, "speaker": f"SPEAKER_{int(lab['locutor'][1:]) - 1:02d}"}
+    words = [{**w, "speaker": f"SPEAKER_{int(lab['locutor'][1:]) - 1:02d}",
+              "text": _with_end(w["text"], lab.get("fim_de_frase", ends_sentence(w["text"])))}
              for w, lab in zip(words_record["words"], labels["palavras"], strict=True)]
     return {**words_record, "words": words,
             "meta": {**words_record.get("meta", {}), "diarization": "humano"}}
@@ -115,8 +146,12 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
                 rec = json.loads(saved.read_text(encoding="utf-8")) if saved.exists() else None
                 labels = ([p["locutor"] for p in rec["palavras"]] if rec
                           else initial_labels(words))
+                ends = ([p.get("fim_de_frase", e) for p, e in zip(
+                    rec["palavras"], initial_ends(words), strict=True)] if rec
+                        else initial_ends(words))
                 return self._json({"words": words, "labels": labels,
-                                   "inicial": initial_labels(words),
+                                   "inicial": initial_labels(words), "fins": ends,
+                                   "fins_inicial": initial_ends(words),
                                    "concluido": bool(rec and rec["concluido"])})
             m = re.fullmatch(r"/video/([\w-]+)", self.path)
             video = videos.get(m.group(1)) if m else None
@@ -146,14 +181,16 @@ def make_handler() -> type[BaseHTTPRequestHandler]:
             words = json.loads(words_path.read_text(encoding="utf-8"))["words"]
             try:
                 labels = validate_labels(body.get("labels"), len(words))
+                ends = validate_ends(body.get("fins", initial_ends(words)), len(words))
             except ValueError as e:
                 return self._send(400, str(e).encode("utf-8"), "text/plain; charset=utf-8")
-            rec = label_record(m.group(1), words, labels, bool(body.get("concluido")))
+            rec = label_record(m.group(1), words, labels, bool(body.get("concluido")), ends)
             LABELS_DIR.mkdir(parents=True, exist_ok=True)
             tmp = LABELS_DIR / f"{m.group(1)}.tmp"
             tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             tmp.replace(LABELS_DIR / f"{m.group(1)}.json")
-            self._json({k: rec[k] for k in ("locutores", "palavras_corrigidas", "concluido")})
+            self._json({k: rec[k] for k in ("locutores", "palavras_corrigidas", "fins_corrigidos",
+                                            "concluido")})
 
         def log_message(self, *args: Any) -> None:
             pass
@@ -172,7 +209,8 @@ def cmd_lines() -> None:
             json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{labels['short']}: {len(record['lines'])} falas, {labels['locutores']} locutores "
               f"(diarização: {labels['locutores_diarizacao']}), "
-              f"{labels['palavras_corrigidas']} palavras corrigidas"
+              f"{labels['palavras_corrigidas']} palavras corrigidas, "
+              f"{labels.get('fins_corrigidos', 0)} fins de frase corrigidos"
               + ("" if labels["concluido"] else " [não concluído]"))
 
 
