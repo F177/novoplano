@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E1 escuta</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 16px; background: #f6f6f6; color: #222; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
+  .prog { color: #555; font-size: 14px; margin-bottom: 10px; }
+  .clip { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .clip b { width: 22px; font-size: 20px; }
+  audio { flex: 1; }
+  h3 { font-size: 16px; margin: 18px 0 8px; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; padding: 14px 0; font-size: 16px; border-radius: 8px; border: 1px solid #999; background: #fff; cursor: pointer; }
+  .row button.on { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+  #salvar { margin-top: 18px; width: 100%; padding: 14px; font-size: 16px; border: 0; border-radius: 8px; background: #2f855a; color: #fff; cursor: pointer; }
+  #erro { color: #c53030; font-size: 14px; margin-top: 8px; }
+  .dica { font-size: 13px; color: #666; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+<script>
+const D = __DATA__;
+const feitos = new Set(D.feitos);
+let atual = null, escolha = {};
+
+function proximo() {
+  atual = D.pares.find(p => !feitos.has(p.i));
+  const card = document.getElementById("card");
+  if (!atual) { card.innerHTML = "<b>Pronto!</b> Todos os pares foram ouvidos. Pode fechar a página."; return; }
+  escolha = {};
+  const voz = atual.exp === "e1b" ? ["1", "2"].map(s => `
+    <h3>O clipe ${s} ainda é a voz do Felipe?</h3>
+    <div class="row" data-q="voz${s}"><button data-v="sim">Sim</button><button data-v="nao">Não</button></div>`).join("") : "";
+  card.innerHTML = `
+    <div class="prog">Par ${feitos.size + 1} de ${D.pares.length}</div>
+    <div class="clip"><b>1</b><audio controls preload="auto" src="/audio/${atual.i}/1"></audio></div>
+    <div class="clip"><b>2</b><audio controls preload="auto" src="/audio/${atual.i}/2"></audio></div>
+    <h3>Qual soa mais expressiva (emoção, energia, entonação)?</h3>
+    <div class="row" data-q="expressiva"><button data-v="1">1</button><button data-v="empate">Igual</button><button data-v="2">2</button></div>
+    <div class="dica">Não importa se é bonita ou natural; só qual tem mais atuação.</div>
+    ${voz}
+    <div id="erro"></div><button id="salvar">Salvar e próximo</button>`;
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".row button");
+  if (b) {
+    const row = b.parentElement;
+    row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    escolha[row.dataset.q] = b.dataset.v;
+    return;
+  }
+  if (e.target.id !== "salvar") return;
+  const erro = document.getElementById("erro");
+  if (!escolha.expressiva) { erro.textContent = "Escolha qual soa mais expressiva."; return; }
+  let voz = null;
+  if (atual.exp === "e1b") {
+    if (!escolha.voz1 || !escolha.voz2) { erro.textContent = "Responda se cada clipe ainda é a sua voz."; return; }
+    voz = {"1": escolha.voz1, "2": escolha.voz2};
+  }
+  const r = await fetch("/", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({i: atual.i, expressiva: escolha.expressiva, voz_felipe: voz})});
+  if (!r.ok) { erro.textContent = await r.text(); return; }
+  feitos.add(atual.i);
+  proximo();
+});
+proximo();
+</script>
+</body>
+</html>

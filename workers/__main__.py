@@ -173,6 +173,21 @@ def build_parser() -> argparse.ArgumentParser:
     ke.add_argument("--lora", action="append", type=Path, help="pasta com LoRAs")
     ke.add_argument("--out", required=True, type=Path)
 
+    y2 = sub.add_parser("yodas2-prep", help="frases pt-BR do YODAS2, Whisper nosso (venv dados)")
+    y2.add_argument("--raw", required=True, type=Path, help="pasta com audio/, text/")
+    y2.add_argument("--out", required=True, type=Path)
+    y2.add_argument("--profile", type=Path, default=Path("evals/languages/pt-BR.json"))
+    y2.add_argument("--shard", action="append")
+    y2.add_argument("--max-videos", type=int)
+
+    e1 = sub.add_parser("e1", help="T1.2d E1: atuação pela referência (venv tts-cbv3)")
+    e1.add_argument("etapa", choices=["select", "synth"])
+    e1.add_argument("--manifest", type=Path, help="select: manifest_emocao.jsonl")
+    e1.add_argument("--pairs", type=Path, help="synth: pares.json")
+    e1.add_argument("--founder-ref", type=Path, help="synth: trecho da voz do fundador")
+    e1.add_argument("--out", required=True, type=Path)
+    e1.add_argument("-n", type=int, default=4)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -258,6 +273,18 @@ def main(argv: list[str] | None = None) -> None:
         kitten_eval_dev.run(args.work, args.script, args.short,
                             dict(v.split("=", 1) for v in args.voice), args.out,
                             emotions=args.emotions, lora_dirs=args.lora)
+    elif args.comando == "yodas2-prep":
+        from workers import yodas2_dev
+
+        yodas2_dev.prep(args.raw, args.out, args.profile, shards=args.shard,
+                        max_videos=args.max_videos)
+    elif args.comando == "e1":
+        from workers import e1_dev
+
+        if args.etapa == "select":
+            e1_dev.select(args.manifest, args.out, args.n)
+        else:
+            e1_dev.synth(args.pairs, args.founder_ref, args.out)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
