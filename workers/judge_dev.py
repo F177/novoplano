@@ -143,7 +143,8 @@ def train(real_manifest: Path, synth_manifests: list[Path], out: Path) -> None:
     X = np.stack([feat(w) for w, _, _, _ in items])
     y = np.array([lab for _, _, lab, _ in items])
     test = np.array([v in test_videos for _, v, _, _ in items])
-    clf = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=2000))
+    clf = make_pipeline(StandardScaler(), LogisticRegression(
+        C=0.1, max_iter=2000, class_weight="balanced"))
     clf.fit(X[~test], y[~test])
     p = clf.predict_proba(X[test])[:, 1]
     motors = np.array([m for _, _, _, m in items])[test]

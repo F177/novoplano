@@ -434,6 +434,27 @@ def _voxcpm_engine(female_ref: Path | None, male_ref: Path | None) -> tuple[Any,
                    "pools": pools}
 
 
+# Vozes prontas pt do KittenTTS 2 por gênero, em ordem de escolha (A3, 2026-11-08: pronúncia
+# 0–4% de erro e Whisper 0,97–1,0 de português; F0 mediano entre parênteses). PortugueseFado
+# fica fora: pt-PT pelo texto da referência.
+KITTEN_READY = {"m": ["Portuguese", "PortugueseNewsAnchor", "PortugueseGrandpaFarm"],  # 143/124/172
+                "f": ["PortugueseBeach", "PortugueseBusiness"]}  # 239/202 Hz
+
+
+def _kitten_ready_engine() -> tuple[Any, dict[str, Any]]:
+    """Só vozes prontas (sem clonar gravação), texto sem etiquetas: as etiquetas não mudam a
+    entrega (A3)."""
+    from kittenml import KittenTTS
+
+    model = KittenTTS(KITTEN_MODEL)
+
+    def synth(vid: str, texts: list[str], _styles: Any = None) -> tuple[list[Any], int]:
+        return [model.generate(t, voice=vid, normalize=False) for t in texts], model.sample_rate
+
+    return synth, {"tts": KITTEN_MODEL, "vozes": "prontas",
+                   "pools": {g: list(v) for g, v in KITTEN_READY.items()}}
+
+
 MOSS_MODEL = "OpenMOSS-Team/MOSS-TTSD-v1.0"
 SPLIT_ASR = "large-v3-turbo"  # faster-whisper
 
@@ -546,6 +567,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref, lora_dir),
+               "kitten-pronta": _kitten_ready_engine,
                "chatterbox": lambda: _chatterbox_engine(female_ref, male_ref),
                "chatterbox-v3": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
                "chatterbox-v3-orig": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
@@ -554,7 +576,8 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                "qwen": lambda: _qwen_engine(out_dir)}
     synth, meta = engines[engine]()
     # Sem etiquetas do Kitten no texto; a emoção vai pelos controles ou pela instrução do motor.
-    plain = engine in ("chatterbox", "chatterbox-v3", "chatterbox-v3-orig", "voxcpm", "moss")
+    plain = engine in ("chatterbox", "chatterbox-v3", "chatterbox-v3-orig", "voxcpm", "moss",
+                       "kitten-pronta")
     marker = AudioSeal.load_generator(WATERMARK_MODEL).cuda().eval()
     load_s = time.perf_counter() - t0
 
