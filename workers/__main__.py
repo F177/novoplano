@@ -181,7 +181,7 @@ def build_parser() -> argparse.ArgumentParser:
     y2.add_argument("--max-videos", type=int)
 
     e1 = sub.add_parser("e1", help="T1.2d E1: atuação pela referência (venv tts-cbv3)")
-    e1.add_argument("etapa", choices=["select", "synth", "synth-d"])
+    e1.add_argument("etapa", choices=["select", "synth", "synth-d", "run-e"])
     e1.add_argument("--manifest", type=Path, help="select: manifest_emocao.jsonl")
     e1.add_argument("--pairs", type=Path, help="synth: pares.json")
     e1.add_argument("--founder-ref", type=Path, help="synth: trecho da voz do fundador")
@@ -318,8 +318,10 @@ def main(argv: list[str] | None = None) -> None:
             e1_dev.select(args.manifest, args.out, args.n)
         elif args.etapa == "synth":
             e1_dev.synth(args.pairs, args.founder_ref, args.out)
-        else:
+        elif args.etapa == "synth-d":
             e1_dev.synth_d(args.pairs, args.out, args.locutor)
+        else:
+            e1_dev.run_e(args.out / "clipes.json", args.out, skip=[6])
     elif args.comando == "diar-sweep":
         from workers import diar_sweep_dev
 

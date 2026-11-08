@@ -202,3 +202,59 @@ def synth_d(pairs_path: Path, out: Path, keep: list[int] | None = None) -> None:
         {"modelo": "ResembleAI/Chatterbox-Multilingual-pt-br (V3)", "parametros": PARAMS,
          "lados": ["inteira", "separada"], "clipes": meta}, ensure_ascii=False, indent=1),
         encoding="utf-8")
+
+
+def run_e(clips_path: Path, out: Path, skip: list[int] | None = None) -> None:
+    """E1-e: converte os clipes do E1-a (atuação clonada de trechos reais) para a voz pronta do
+    Chatterbox (conversão de voz do próprio Chatterbox, MIT) e mede, antes e depois, ativação,
+    pronúncia e cara de português. Passa se a diferença de ativação emotivo − calmo sobreviver
+    e o erro de caracteres ficar abaixo de 5%."""
+    import librosa
+    import numpy as np
+    import soundfile as sf
+    from faster_whisper import WhisperModel
+
+    sys.path.insert(0, os.environ.get("CHATTERBOX_V3_SRC", "/workspace/cbv3_space"))
+    from chatterbox.src.chatterbox.vc import ChatterboxVC
+
+    from workers.a3_dev import activation
+    from workers.kitten_eval_dev import cer
+    from workers.yodas2_dev import prosody
+
+    clips = [c for c in json.loads(clips_path.read_text(encoding="utf-8"))["clipes"]
+             if c["exp"] == "e1a" and c["locutor"] not in (skip or [])]
+    texts = dict(LINES)
+    vc = ChatterboxVC.from_pretrained("cuda")
+    asr = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
+    (out / "e1e").mkdir(parents=True, exist_ok=True)
+
+    def measure(path: str, text: str) -> dict[str, float]:
+        x, sr = librosa.load(path, sr=None)
+        x16 = librosa.resample(x, orig_sr=sr, target_sr=16000)
+        _, info = asr.transcribe(x16, language=None, condition_on_previous_text=False)
+        segs, _ = asr.transcribe(x16, language="pt", condition_on_previous_text=False)
+        return {"ativacao": activation(prosody(x, sr)),
+                "cer": cer(text, " ".join(s.text for s in segs)),
+                "p_pt": dict(info.all_language_probs or []).get("pt", 0.0)}
+
+    rows, meta = [], []
+    for c in clips:
+        src = str(out / "e1a" / Path(c["wav"]).name)
+        dst = out / "e1e" / Path(c["wav"]).name
+        sf.write(dst, vc.generate(src).squeeze(0).numpy(), vc.sr)
+        before, after = measure(src, texts[c["fala"]]), measure(str(dst), texts[c["fala"]])
+        rows.append({**c, "antes": before, "depois": after})
+        meta.append({**c, "exp": "e1e", "wav": str(dst)})
+    summary = {}
+    for stage in ("antes", "depois"):
+        emo = [r[stage]["ativacao"] for r in rows if r["ref"] == "emotivo"]
+        calm = [r[stage]["ativacao"] for r in rows if r["ref"] == "calmo"]
+        gap = float(np.mean(emo) - np.mean(calm))
+        summary[stage] = {"ativacao_emotivo_menos_calmo": round(gap, 2),
+                          "cer": round(float(np.mean([r[stage]["cer"] for r in rows])), 3),
+                          "p_pt": round(float(np.mean([r[stage]["p_pt"] for r in rows])), 3)}
+    (out / "e1e.json").write_text(json.dumps({"resumo": summary, "clipes": rows},
+                                             ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / "clipes_e1e.json").write_text(json.dumps({"clipes": meta}, ensure_ascii=False,
+                                                    indent=1), encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False), flush=True)

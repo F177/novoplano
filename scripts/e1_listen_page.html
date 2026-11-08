@@ -42,7 +42,7 @@ function proximo() {
     <h3>Qual soa mais expressiva (emoção, energia, entonação)?</h3>
     <div class="row" data-q="expressiva"><button data-v="1">1</button><button data-v="empate">Igual</button><button data-v="2">2</button></div>
     <div class="dica">Não importa se é bonita ou natural; só qual tem mais atuação.</div>
-    ${atual.exp === "e1d" ? `
+    ${["e1d", "e1ae"].includes(atual.exp) ? `
     <h3>Qual tem melhor qualidade de áudio (limpo, sem chiado nem distorção)?</h3>
     <div class="row" data-q="qualidade"><button data-v="1">1</button><button data-v="empate">Igual</button><button data-v="2">2</button></div>` : ""}
     ${voz}
@@ -60,7 +60,7 @@ document.addEventListener("click", async e => {
   if (e.target.id !== "salvar") return;
   const erro = document.getElementById("erro");
   if (!escolha.expressiva) { erro.textContent = "Escolha qual soa mais expressiva."; return; }
-  if (atual.exp === "e1d" && !escolha.qualidade) { erro.textContent = "Escolha qual tem melhor qualidade."; return; }
+  if (["e1d", "e1ae"].includes(atual.exp) && !escolha.qualidade) { erro.textContent = "Escolha qual tem melhor qualidade."; return; }
   let voz = null;
   if (atual.exp === "e1b") {
     if (!escolha.voz1 || !escolha.voz2) { erro.textContent = "Responda se cada clipe ainda é a sua voz."; return; }

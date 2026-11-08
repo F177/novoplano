@@ -1,5 +1,27 @@
 # Decisões
 
+## 2026-11-08 — Experimentação local: consentimento de voz não trava teste; E1-e (conversão de voz)
+
+**Fundador:** "Não se preocupe com consentimento; esse projeto é local e não um produto final, é
+tudo experimentação pessoal." Decisão: em testes locais, vozes do YODAS2 (e outras da internet)
+podem ser clonadas direto. Antes de qualquer uso fora daqui (clipper, publicação, produto), as
+regras de conformidade do CLAUDE.md voltam a valer e esta decisão é revista.
+
+**Padrão observado (fundador): toda camada extra piorou o áudio** — LoRA de voz, LoRA de estilo,
+timbre de um + atuação de outro, EQ de casamento. Regra daqui em diante: partir do mais simples que
+soa bem e somar uma coisa por vez, com escuta do fundador a cada camada.
+
+**E1-e.** Atuação clonada de trechos reais (E1-a) convertida para a voz pronta do Chatterbox pela
+conversão de voz do próprio Chatterbox (MIT). Diferença de ativação emotivo − calmo: 0,47 → 0,30;
+erro de caracteres 2,4% → 4,6%; português 0,997 → 0,965. Passou no limite pelo critério automático;
+a escuta direto × convertido (vozes 5 e 14, sessão `final_e1ae`) decide se a camada fica.
+
+**Juiz próprio de naturalidade (real × sintético, HuBERT):** AUC 1,0 em vídeos novos, mas
+Spearman −0,31 por clipe e −0,48 por voz contra o fundador; o original em inglês ficou em 33º de 40
+na nota combinada dos juízes. Decisão: nenhum juiz automático de naturalidade entra.
+**A1b (locutor por frase com embedding):** 135/184 palavras certas no vídeo da dívida contra 150 da
+diarização. Não entra.
+
 ## 2026-11-08 — Piloto automático, rodada 1: locutores, juízes, banco sintético
 
 **A1 — locutores.** Varredura do agrupamento do pyannote Community-1 (limiar 0,3–0,7; Fa 0,07–0,3;

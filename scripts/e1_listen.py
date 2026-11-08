@@ -81,6 +81,10 @@ def summarize(pairs: list[dict[str, Any]], labels: list[dict[str, Any]]) -> dict
     out: dict[str, Any] = {}
     if any(p["exp"] == "e1d" for p in pairs):
         out["e1d"] = summarize_d(pairs, labels)
+    if any(p["exp"] == "e1ae" for p in pairs):  # direto × convertido (E1-e)
+        by_i = {p["i"]: p for p in pairs}
+        out["e1ae"] = {"qualidade": _count(by_i, labels, "e1ae", "qualidade", "convertido"),
+                       "expressiva": _count(by_i, labels, "e1ae", "expressiva", "direto")}
     for exp in ("e1a", "e1b"):
         wins = losses = ties = 0
         voice_yes = voice_n = 0
@@ -116,7 +120,8 @@ class Session:
         clips = [c for c in clips if (not exps or c["exp"] in exps)
                  and c["locutor"] not in (exclude or [])]
         for c in clips:  # o Pod grava caminhos dele; aqui valem os da pasta local
-            c["wav"] = str(folder / c["exp"] / Path(c["wav"]).name)
+            if not Path(c["wav"]).exists():
+                c["wav"] = str(folder / c["exp"] / Path(c["wav"]).name)
         self.pairs = build_pairs(clips, seed)
         LABELS.mkdir(parents=True, exist_ok=True)
         name = name or folder.name
