@@ -1,5 +1,27 @@
 # Decisões
 
+## 2026-11-08 — Qualidade do áudio: estouro, banda do Kitten, realce, crítico
+
+**Estouro (clipping) em todas as dublagens.** O mix (fundo + voz no nível de um original já
+masterizado em −10 LUFS) era gravado em 16 bits antes da normalização: 1.270 a 14.661 amostras
+cortadas por vídeo. Conserto: mix em ponto flutuante + ganho linear até −14 LUFS + limitador em
+−1 dBFS (`_loudnorm_mux`); saída com zero amostras cortadas. Dentro de cada fala, o Rubber Band
+passava do teto (pico do TTS ~0,99): folga para 0,7 antes do stretch.
+
+**E2 (escada de qualidade).** A banda útil da voz (99% da energia) é ~2,2 kHz já na saída crua do
+KittenTTS 2 e não muda nas etapas seguintes: o abafado vem do motor. A marca d'água fica 31–33 dB
+abaixo da fala.
+
+**Realce de fala na voz dublada.** Resemble Enhance (MIT, código e pesos) leva a banda da voz de
+~2,2 para 5,8–6,7 kHz; LavaSR (Apache-2.0) não muda (2,0–2,3 kHz). Fundador: "o áudio está melhor".
+Decisão: Resemble Enhance entra fixo na voz dublada, antes da mixagem; o fundo fica intacto.
+LavaSR sai.
+
+**Fundador sobre A (atuação) × B (vozes prontas), com realce:** A tem mais emoção; B tem áudio bem
+melhor; A às vezes tem "sotaque do nada"; ainda falta a energia do original. Próximo: crítico no
+motor A (melhor de 3 por erro de caracteres, probabilidade de português e energia perto da do
+trecho), escuta cega contra A e B.
+
 ## 2026-11-08 — Experimentação local: consentimento de voz não trava teste; E1-e (conversão de voz)
 
 **Fundador:** "Não se preocupe com consentimento; esse projeto é local e não um produto final, é

@@ -681,6 +681,10 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
             durations = {v: len(synth_out[(ln["id"], v)]) / tts_sr for v in ("normal", "short")}
             p = plan_line(ln["start"], ln["window_start"], ln["window_end"], durations)
             wav = synth_out[(ln["id"], p.variant)]
+            # Folga antes do stretch e da marca: o TTS sai com pico ~0,99 e o Rubber Band passava
+            # do teto (E2, 2026-11-08: até 106 amostras cortadas por fala). O nível é casado
+            # com o original logo abaixo, então a folga não muda o volume final.
+            wav = wav * (0.7 / max(float(np.abs(wav).max()), 0.7))
             if p.stretch > 1.0005:
                 wav = _stretch(wav, tts_sr, p.stretch)
             wav = _watermark(marker, wav, tts_sr)
