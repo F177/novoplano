@@ -25,3 +25,17 @@ def test_summarize_counts_wins_of_the_emotional_reference() -> None:
     out = summarize(pairs, labels)
     assert out["e1a"]["emotivo_vence"] == 4 and out["e1a"]["calmo_vence"] == 0
     assert out["e1b"]["voz_felipe_nos_emotivos"] == 1.0
+
+
+def test_summarize_d_counts_quality_for_split_and_expressiveness_for_whole() -> None:
+    from scripts.e1_listen import summarize_d
+
+    clips = [{"exp": "e1d", "locutor": 0, "fala": f, "ref": ref, "wav": f"{f}_{ref}.wav"}
+             for f in ("a", "b", "c") for ref in ("inteira", "separada")]
+    pairs = build_pairs(clips, seed=2)
+    labels = []
+    for p in pairs:
+        sep = "1" if p["lados"]["1"] == "separada" else "2"
+        labels.append({"i": p["i"], "qualidade": sep, "expressiva": "empate"})
+    out = summarize_d(pairs, labels)
+    assert out["qualidade"]["separada_vence"] == 3 and out["expressiva"]["empates"] == 3

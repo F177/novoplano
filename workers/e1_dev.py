@@ -165,3 +165,40 @@ def synth(pairs_path: Path, founder_ref: Path, out: Path) -> None:
         {"modelo": "ResembleAI/Chatterbox-Multilingual-pt-br (V3)", "parametros": PARAMS,
          "timbre_e1b": str(founder_ref), "clipes": meta}, ensure_ascii=False, indent=1),
         encoding="utf-8")
+
+
+def synth_d(pairs_path: Path, out: Path, keep: list[int] | None = None) -> None:
+    """E1-d: atuação (T3) do trecho emotivo; som (S3Gen) do emotivo ("inteira") ou do calmo e
+    limpo da mesma pessoa ("separada"). Mesma semente dentro do par."""
+    import soundfile as sf
+    import torch
+
+    sys.path.insert(0, os.environ.get("CHATTERBOX_V3_SRC", "/workspace/cbv3_space"))
+    from chatterbox.src.chatterbox.tts import Conditionals
+
+    pairs = [p for p in json.loads(pairs_path.read_text(encoding="utf-8"))["pares"]
+             if not keep or p["locutor"] in keep]
+    model = _model()
+    (out / "e1d").mkdir(parents=True, exist_ok=True)
+    meta = []
+    for p in pairs:
+        k = p["locutor"]
+        model.prepare_conditionals(p["emotivo"]["wav"], exaggeration=PARAMS["exaggeration"])
+        emo = model.conds
+        model.prepare_conditionals(p["calmo"]["wav"], exaggeration=PARAMS["exaggeration"])
+        calm = model.conds
+        conds = {"inteira": emo, "separada": Conditionals(emo.t3, calm.gen)}
+        for j, (name, text) in enumerate(LINES):
+            for kind, c in conds.items():
+                model.conds = c
+                torch.manual_seed(1000 * k + j)
+                wav = model.generate(text, language_id="pt", **PARAMS)
+                path = out / "e1d" / f"{k}_{name}_{kind}.wav"
+                sf.write(path, wav.squeeze(0).cpu().numpy(), model.sr)
+                meta.append({"exp": "e1d", "locutor": k, "fala": name, "ref": kind,
+                             "wav": str(path)})
+        print(json.dumps({"locutor": k, "clipes": len(meta)}), flush=True)
+    (out / "clipes_e1d.json").write_text(json.dumps(
+        {"modelo": "ResembleAI/Chatterbox-Multilingual-pt-br (V3)", "parametros": PARAMS,
+         "lados": ["inteira", "separada"], "clipes": meta}, ensure_ascii=False, indent=1),
+        encoding="utf-8")

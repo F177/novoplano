@@ -66,3 +66,27 @@ Setup e dados: ~30 min de A40. Síntese: 96 clipes, ~5 min. Gemma: ~5 min. Escut
 - **Fundador tirou o próprio timbre do teste.** A escuta fica só no E1-a, sem o par 6 (referência
   ruidosa, 30% de erro): 24 pares, sessão `final_e1a`. Regra de decisão inalterada (≥ 15 de 20
   sem empate, ou o mesmo p com outro número de pares).
+
+## Resultado do E1-a (2026-11-08)
+
+Emotivo mais expressivo em 13 pares, calmo em 8, 3 empates: **inconclusivo** (p = 0,19). Por voz
+(análise posterior, só hipótese): referência animada venceu 11 de 12 nas vozes 5 e 14; a triste
+(voz 0) perdeu 4 a 0, o que também é transferência (tom baixo), mas a pergunta mede energia.
+Observação do fundador: o clipe mais emotivo costuma ter pior qualidade de áudio.
+
+## E1-d — atuação de um trecho, som de outro, mesma pessoa (escrito antes de rodar)
+
+**Hipótese.** O Chatterbox pega a atuação no T3 e o som (timbre, ruído, compressão) no S3Gen. Se
+o T3 ouvir o trecho emotivo e o S3Gen ouvir o trecho calmo e limpo da **mesma pessoa**, a fala
+mantém a emoção e ganha qualidade. (O E1-b falhou por misturar duas pessoas.)
+
+**Uma variável.** Mesmas vozes (0, 5, 10, 14), mesmas 6 falas, mesmos parâmetros, mesma semente
+dentro do par. Só muda a referência do S3Gen: **inteira** (S3Gen do trecho emotivo, como no E1-a)
+× **separada** (S3Gen do trecho calmo). 24 pares, sessão `final_e1d`.
+
+**Perguntas por par:** qual tem melhor qualidade de áudio; qual é mais expressiva (ou igual).
+
+**Decisão.** Passa se a separada ganhar em qualidade em ≥ 15 de 20 sem empate (mesmo p para
+outro número) e a inteira **não** ganhar em expressividade pelo mesmo critério. Passou → banco
+por voz = uma referência limpa (som) + trechos de atuação. Não passou → a sujeira vem com a
+atuação; gravar atuação limpa.

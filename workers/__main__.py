@@ -181,12 +181,13 @@ def build_parser() -> argparse.ArgumentParser:
     y2.add_argument("--max-videos", type=int)
 
     e1 = sub.add_parser("e1", help="T1.2d E1: atuação pela referência (venv tts-cbv3)")
-    e1.add_argument("etapa", choices=["select", "synth"])
+    e1.add_argument("etapa", choices=["select", "synth", "synth-d"])
     e1.add_argument("--manifest", type=Path, help="select: manifest_emocao.jsonl")
     e1.add_argument("--pairs", type=Path, help="synth: pares.json")
     e1.add_argument("--founder-ref", type=Path, help="synth: trecho da voz do fundador")
     e1.add_argument("--out", required=True, type=Path)
     e1.add_argument("-n", type=int, default=4)
+    e1.add_argument("--locutor", action="append", type=int, help="synth-d: só estes")
 
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
@@ -283,8 +284,10 @@ def main(argv: list[str] | None = None) -> None:
 
         if args.etapa == "select":
             e1_dev.select(args.manifest, args.out, args.n)
-        else:
+        elif args.etapa == "synth":
             e1_dev.synth(args.pairs, args.founder_ref, args.out)
+        else:
+            e1_dev.synth_d(args.pairs, args.out, args.locutor)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 

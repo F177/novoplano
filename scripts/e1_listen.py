@@ -37,9 +37,9 @@ def build_pairs(clips: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
         groups.setdefault((c["exp"], c["locutor"], c["fala"]), {})[c["ref"]] = c["wav"]
     pairs = []
     for (exp, k, fala), refs in sorted(groups.items()):
-        if set(refs) != {"calmo", "emotivo"}:
+        if len(refs) != 2:
             continue
-        sides = ["calmo", "emotivo"]
+        sides = sorted(refs)  # calmo/emotivo (E1-a, E1-b) ou inteira/separada (E1-d)
         rng.shuffle(sides)
         pairs.append({"exp": exp, "locutor": k, "fala": fala,
                       "lados": {"1": sides[0], "2": sides[1]},
@@ -50,10 +50,37 @@ def build_pairs(clips: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
     return pairs
 
 
+def _count(pairs: dict[int, dict[str, Any]], labels: list[dict[str, Any]], exp: str,
+           question: str, side: str) -> dict[str, Any]:
+    wins = losses = ties = 0
+    for lab in labels:
+        p = pairs[lab["i"]]
+        if p["exp"] != exp or not lab.get(question):
+            continue
+        if lab[question] == "empate":
+            ties += 1
+        elif p["lados"][lab[question]] == side:
+            wins += 1
+        else:
+            losses += 1
+    verdict = decide(wins, losses, ties)
+    return {f"{side}_vence": wins, "outro_vence": losses, "empates": ties,
+            "veredito": verdict.status, "p": round(verdict.p, 4) if verdict.p is not None else None}
+
+
+def summarize_d(pairs: list[dict[str, Any]], labels: list[dict[str, Any]]) -> dict[str, Any]:
+    """E1-d: a separada ganha em qualidade? A inteira ganha em expressividade?"""
+    by_i = {p["i"]: p for p in pairs}
+    return {"qualidade": _count(by_i, labels, "e1d", "qualidade", "separada"),
+            "expressiva": _count(by_i, labels, "e1d", "expressiva", "inteira")}
+
+
 def summarize(pairs: list[dict[str, Any]], labels: list[dict[str, Any]]) -> dict[str, Any]:
     """Vitórias do clipe de referência emotiva e "ainda é a voz do Felipe" por experimento."""
     by_i = {p["i"]: p for p in pairs}
     out: dict[str, Any] = {}
+    if any(p["exp"] == "e1d" for p in pairs):
+        out["e1d"] = summarize_d(pairs, labels)
     for exp in ("e1a", "e1b"):
         wins = losses = ties = 0
         voice_yes = voice_n = 0
@@ -82,9 +109,10 @@ def summarize(pairs: list[dict[str, Any]], labels: list[dict[str, Any]]) -> dict
 
 class Session:
     def __init__(self, folder: Path, seed: int = 0, exps: list[str] | None = None,
-                 exclude: list[int] | None = None, name: str | None = None) -> None:
+                 exclude: list[int] | None = None, name: str | None = None,
+                 clips_file: str = "clipes.json") -> None:
         self.folder = folder
-        clips = json.loads((folder / "clipes.json").read_text(encoding="utf-8"))["clipes"]
+        clips = json.loads((folder / clips_file).read_text(encoding="utf-8"))["clipes"]
         clips = [c for c in clips if (not exps or c["exp"] in exps)
                  and c["locutor"] not in (exclude or [])]
         for c in clips:  # o Pod grava caminhos dele; aqui valem os da pasta local
@@ -105,7 +133,10 @@ class Session:
     def save(self, payload: dict[str, Any]) -> None:
         if payload.get("expressiva") not in CHOICES:
             raise ValueError("expressiva precisa ser 1, 2 ou empate")
+        if payload.get("qualidade") not in (None, *CHOICES):
+            raise ValueError("qualidade precisa ser 1, 2 ou empate")
         rec = {"i": int(payload["i"]), "expressiva": payload["expressiva"],
+               "qualidade": payload.get("qualidade"),
                "voz_felipe": payload.get("voz_felipe"), "rotulador": "humano",
                "em": datetime.now().isoformat(timespec="seconds")}
         with self.labels_path.open("a", encoding="utf-8") as f:
@@ -170,8 +201,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--exp", action="append", help="só estes experimentos (e1a, e1b)")
     parser.add_argument("--sem-locutor", action="append", type=int, default=[])
     parser.add_argument("--sessao", help="nome da sessão (padrão: nome da pasta)")
+    parser.add_argument("--clipes", default="clipes.json")
     args = parser.parse_args(argv)
-    session = Session(args.pasta, exps=args.exp, exclude=args.sem_locutor, name=args.sessao)
+    session = Session(args.pasta, exps=args.exp, exclude=args.sem_locutor, name=args.sessao,
+                      clips_file=args.clipes)
     if args.resultado:
         print(json.dumps(summarize(session.pairs, session.labels()), ensure_ascii=False,
                          indent=1))
