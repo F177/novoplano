@@ -33,6 +33,7 @@ mantém a identidade de locutor do T3 e o timbre do S3Gen na voz da biblioteca.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -568,6 +569,8 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
     t0 = time.perf_counter()
     engines = {"kitten": lambda: _kitten_engine(female_ref, male_ref, lora_dir),
                "kitten-pronta": _kitten_ready_engine,
+               "atuacao": lambda: __import__("workers.atuacao_dev", fromlist=["engine"]).engine(
+                   Path(os.environ.get("ATUACAO_ALVOS", "/workspace/alvos"))),
                "chatterbox": lambda: _chatterbox_engine(female_ref, male_ref),
                "chatterbox-v3": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
                "chatterbox-v3-orig": lambda: _chatterbox_engine(female_ref, male_ref, v3=True),
@@ -577,7 +580,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
     synth, meta = engines[engine]()
     # Sem etiquetas do Kitten no texto; a emoção vai pelos controles ou pela instrução do motor.
     plain = engine in ("chatterbox", "chatterbox-v3", "chatterbox-v3-orig", "voxcpm", "moss",
-                       "kitten-pronta")
+                       "kitten-pronta", "atuacao")
     marker = AudioSeal.load_generator(WATERMARK_MODEL).cuda().eval()
     load_s = time.perf_counter() - t0
 
@@ -611,6 +614,28 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         delivery = {ln["id"]: out.get("delivery", "")
                     for ln, out in zip(lines, script, strict=True)}
         styles_by_id = {lid: line_style(engine, heard.get(lid), d) for lid, d in delivery.items()}
+        if engine == "atuacao":  # trecho real de atuação por fala, pela ativação da original
+            from workers.a3_dev import activation
+            from workers.atuacao_dev import choose, load_bank, zscores
+            from workers.yodas2_dev import prosody
+
+            bank = load_bank(Path(os.environ.get(
+                "ATUACAO_BANCO", "/workspace/yodas2/prep/manifest_emocao.jsonl")))
+            acts = []
+            for ln in lines:
+                seg = vocals[int(ln["start"] * sr):int(ln["end"] * sr)].mean(axis=1)
+                acts.append(activation(prosody(seg, sr)) if len(seg) > 0.6 * sr else None)
+            known = [a for a in acts if a is not None]
+            zs = dict(zip([i for i, a in enumerate(acts) if a is not None], zscores(known),
+                          strict=True))
+            last: dict[str, str] = {}
+            for i, ln in enumerate(lines):
+                clip = choose(bank[genders[ln["speaker"]]], zs.get(i, 0.0),
+                              avoid={last.get(ln["speaker"], "")})
+                last[ln["speaker"]] = clip["id"]
+                styles_by_id[ln["id"]] = {"ref": clip["wav"], "ref_id": clip["id"],
+                                          "z_original": round(zs.get(i, 0.0), 2),
+                                          "z_trecho": round(clip["z"], 2)}
         if engine == "chatterbox-v3-orig":  # experimento B: trecho original de cada fala
             orig_dir = Path(tempfile.mkdtemp(prefix=f"orig_{short}_"))
             for ln in lines:

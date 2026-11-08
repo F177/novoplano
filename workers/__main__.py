@@ -219,13 +219,16 @@ def build_parser() -> argparse.ArgumentParser:
     lsp.add_argument("--out", required=True, type=Path)
     lsp.add_argument("--counts", required=True, type=Path, help="json {short: nº de locutores}")
 
+    al = sub.add_parser("alvos", help="vozes-alvo da conversão (venv tts-kitten)")
+    al.add_argument("--out", required=True, type=Path)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
     sd.add_argument("--out", required=True, type=Path)
     sd.add_argument("--engine", default="qwen",
-                    choices=["qwen", "kitten", "kitten-pronta", "chatterbox", "chatterbox-v3",
-                             "chatterbox-v3-orig", "voxcpm", "moss"])
+                    choices=["qwen", "kitten", "kitten-pronta", "atuacao", "chatterbox",
+                             "chatterbox-v3", "chatterbox-v3-orig", "voxcpm", "moss"])
     sd.add_argument("--female-ref", type=Path, help="voz feminina (kitten, chatterbox)")
     sd.add_argument("--only", action="append", help="só estes Shorts")
     sd.add_argument("--male-ref", type=Path, help="voz masculina (kitten, chatterbox)")
@@ -355,6 +358,10 @@ def main(argv: list[str] | None = None) -> None:
 
         line_speakers_dev.run(args.work, args.out,
                               json.loads(args.counts.read_text(encoding="utf-8")))
+    elif args.comando == "alvos":
+        from workers import atuacao_dev
+
+        atuacao_dev.make_targets(args.out)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 
