@@ -38,3 +38,4 @@ testpaths = ["packages", "tests"]
 # quebrar essas linhas em 100 colunas piora a legibilidade.
 [tool.ruff.lint.per-file-ignores]
 "packages/pipeline/report.py" = ["E501"]
+"scripts/inputs_page.py" = ["E501"]
