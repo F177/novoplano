@@ -1,0 +1,1484 @@
+{
+ "short": "mS13Z_za4t0",
+ "rotulador": "humano",
+ "em": "2026-11-08T16:21:57",
+ "concluido": true,
+ "locutores": 3,
+ "locutores_diarizacao": 2,
+ "palavras_corrigidas": 34,
+ "fins_corrigidos": 0,
+ "palavras": [
+  {
+   "text": "How",
+   "start": 0.191,
+   "end": 0.371,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "much",
+   "start": 0.431,
+   "end": 0.652,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "debt",
+   "start": 0.992,
+   "end": 1.192,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "do",
+   "start": 1.212,
+   "end": 1.272,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 1.292,
+   "end": 1.392,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "have?",
+   "start": 1.432,
+   "end": 1.593,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Um,",
+   "start": 2.433,
+   "end": 2.654,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "maybe",
+   "start": 2.854,
+   "end": 3.094,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "$20,000?",
+   "start": 3.114,
+   "end": 3.975,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Just",
+   "start": 4.055,
+   "end": 4.255,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "about.",
+   "start": 4.335,
+   "end": 4.656,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Listen,",
+   "start": 4.676,
+   "end": 4.936,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "this",
+   "start": 4.956,
+   "end": 5.056,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "takes",
+   "start": 5.076,
+   "end": 5.336,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "like",
+   "start": 5.356,
+   "end": 5.516,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "20",
+   "start": 5.556,
+   "end": 5.596,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "years",
+   "start": 5.616,
+   "end": 5.777,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 5.797,
+   "end": 5.857,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "pay",
+   "start": 5.897,
+   "end": 5.977,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "off",
+   "start": 6.017,
+   "end": 6.117,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "now",
+   "start": 6.157,
+   "end": 6.257,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "if",
+   "start": 6.297,
+   "end": 6.377,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 6.397,
+   "end": 6.517,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "make",
+   "start": 6.537,
+   "end": 6.658,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "your",
+   "start": 6.678,
+   "end": 6.818,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "minimum",
+   "start": 6.898,
+   "end": 7.218,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "monthly",
+   "start": 7.258,
+   "end": 7.538,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "payment",
+   "start": 7.558,
+   "end": 7.819,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "with",
+   "start": 7.839,
+   "end": 7.919,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "us.",
+   "start": 7.939,
+   "end": 7.999,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "I",
+   "start": 8.019,
+   "end": 8.039,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "don't",
+   "start": 8.059,
+   "end": 8.159,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "even",
+   "start": 8.179,
+   "end": 8.299,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know",
+   "start": 8.319,
+   "end": 8.399,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "how",
+   "start": 8.419,
+   "end": 8.479,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 8.499,
+   "end": 8.539,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "make",
+   "start": 8.559,
+   "end": 8.639,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "the",
+   "start": 8.659,
+   "end": 8.72,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "payment.",
+   "start": 8.74,
+   "end": 9.08,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Does",
+   "start": 9.26,
+   "end": 9.36,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "your",
+   "start": 9.38,
+   "end": 9.48,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "dad",
+   "start": 9.5,
+   "end": 9.741,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "pay",
+   "start": 9.781,
+   "end": 9.961,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "for",
+   "start": 10.001,
+   "end": 10.201,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you?",
+   "start": 10.241,
+   "end": 10.401,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Just",
+   "start": 11.142,
+   "end": 11.302,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "the",
+   "start": 11.342,
+   "end": 11.422,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "minimum?",
+   "start": 11.442,
+   "end": 11.843,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "I",
+   "start": 12.363,
+   "end": 12.403,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "don't",
+   "start": 12.423,
+   "end": 12.543,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know.",
+   "start": 12.563,
+   "end": 12.743,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "I",
+   "start": 12.784,
+   "end": 12.804,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "need",
+   "start": 12.864,
+   "end": 12.984,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 13.004,
+   "end": 13.044,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "talk",
+   "start": 13.084,
+   "end": 13.304,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 13.324,
+   "end": 13.424,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "this",
+   "start": 13.464,
+   "end": 13.564,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "guy.",
+   "start": 13.624,
+   "end": 13.865,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Call",
+   "start": 13.885,
+   "end": 14.025,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "your",
+   "start": 14.045,
+   "end": 14.125,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "dad.",
+   "start": 14.145,
+   "end": 14.345,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Ugh.",
+   "start": 14.485,
+   "end": 14.645,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Here",
+   "start": 15.506,
+   "end": 15.706,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 15.726,
+   "end": 16.227,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "go.",
+   "start": 16.247,
+   "end": 16.307,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "I",
+   "start": 16.327,
+   "end": 16.347,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "gotta",
+   "start": 16.367,
+   "end": 16.467,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "talk",
+   "start": 16.487,
+   "end": 16.607,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 16.627,
+   "end": 16.707,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "this.",
+   "start": 16.767,
+   "end": 16.868,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "Hello?",
+   "start": 18.429,
+   "end": 18.89,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L3",
+   "fim_de_frase": true
+  },
+  {
+   "text": "hello",
+   "start": 20.12,
+   "end": 21.181,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "papa",
+   "start": 21.281,
+   "end": 21.601,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "i'm",
+   "start": 22.001,
+   "end": 22.102,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "with",
+   "start": 22.142,
+   "end": 22.262,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "your",
+   "start": 22.282,
+   "end": 22.422,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "daughter",
+   "start": 22.442,
+   "end": 22.782,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "why",
+   "start": 23.222,
+   "end": 23.683,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "are",
+   "start": 24.063,
+   "end": 24.203,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "we",
+   "start": 24.263,
+   "end": 24.403,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "giving",
+   "start": 24.443,
+   "end": 24.743,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "her",
+   "start": 24.803,
+   "end": 24.943,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "thousands",
+   "start": 25.384,
+   "end": 26.064,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "of",
+   "start": 26.124,
+   "end": 26.184,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "dollars",
+   "start": 26.304,
+   "end": 26.925,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "of",
+   "start": 27.005,
+   "end": 27.085,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "credit",
+   "start": 27.145,
+   "end": 27.425,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "card",
+   "start": 27.445,
+   "end": 27.705,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "usage",
+   "start": 27.825,
+   "end": 28.145,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "instead",
+   "start": 28.205,
+   "end": 28.446,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "of",
+   "start": 28.466,
+   "end": 28.526,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "her",
+   "start": 28.586,
+   "end": 28.766,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "growing",
+   "start": 28.826,
+   "end": 29.146,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "up",
+   "start": 29.186,
+   "end": 29.266,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "and",
+   "start": 29.306,
+   "end": 29.366,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "getting",
+   "start": 29.386,
+   "end": 29.606,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "a",
+   "start": 29.646,
+   "end": 29.706,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "job",
+   "start": 30.647,
+   "end": 31.247,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "her",
+   "start": 31.728,
+   "end": 31.908,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "bullshit",
+   "start": 32.128,
+   "end": 32.528,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "spending",
+   "start": 32.548,
+   "end": 32.808,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "alone",
+   "start": 32.868,
+   "end": 33.148,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "last",
+   "start": 33.188,
+   "end": 33.409,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "month",
+   "start": 33.449,
+   "end": 33.649,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "was",
+   "start": 33.689,
+   "end": 33.789,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "in",
+   "start": 33.849,
+   "end": 33.929,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "the",
+   "start": 33.949,
+   "end": 34.029,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "thousands",
+   "start": 34.069,
+   "end": 34.609,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "of",
+   "start": 34.649,
+   "end": 34.709,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "dollars",
+   "start": 34.789,
+   "end": 35.27,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she's",
+   "start": 35.29,
+   "end": 35.61,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "paying",
+   "start": 35.65,
+   "end": 35.91,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "for",
+   "start": 35.95,
+   "end": 36.05,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "that",
+   "start": 36.09,
+   "end": 36.25,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "what",
+   "start": 36.35,
+   "end": 36.43,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "are",
+   "start": 36.45,
+   "end": 36.511,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 36.531,
+   "end": 36.611,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "talking",
+   "start": 36.651,
+   "end": 36.911,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "about",
+   "start": 36.951,
+   "end": 37.151,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L3",
+   "fim_de_frase": false
+  },
+  {
+   "text": "is",
+   "start": 37.491,
+   "end": 37.571,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 37.591,
+   "end": 37.691,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "gonna",
+   "start": 37.731,
+   "end": 37.891,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "pay",
+   "start": 37.911,
+   "end": 38.052,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "for",
+   "start": 38.072,
+   "end": 38.172,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "that",
+   "start": 38.212,
+   "end": 38.392,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "i",
+   "start": 38.852,
+   "end": 38.892,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "don't",
+   "start": 38.932,
+   "end": 39.032,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know",
+   "start": 39.052,
+   "end": 39.172,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "how",
+   "start": 39.232,
+   "end": 39.632,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 40.253,
+   "end": 40.353,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "said",
+   "start": 40.393,
+   "end": 40.553,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 40.593,
+   "end": 40.773,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "doesn't",
+   "start": 40.813,
+   "end": 41.013,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know",
+   "start": 41.033,
+   "end": 41.233,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "how",
+   "start": 41.294,
+   "end": 41.354,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 41.554,
+   "end": 41.734,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "should",
+   "start": 41.774,
+   "end": 42.014,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "what",
+   "start": 42.174,
+   "end": 42.254,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "do",
+   "start": 42.274,
+   "end": 42.314,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 42.334,
+   "end": 42.394,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "mean",
+   "start": 42.434,
+   "end": 42.574,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "doesn't",
+   "start": 42.594,
+   "end": 42.895,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 43.075,
+   "end": 43.235,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "just",
+   "start": 43.275,
+   "end": 43.355,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "said",
+   "start": 43.395,
+   "end": 43.595,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 43.655,
+   "end": 43.775,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "spent",
+   "start": 43.795,
+   "end": 44.015,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "thousands",
+   "start": 44.055,
+   "end": 44.576,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "of",
+   "start": 44.596,
+   "end": 44.636,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "dollars",
+   "start": 44.676,
+   "end": 45.016,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "Yeah,",
+   "start": 45.397,
+   "end": 45.678,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 45.859,
+   "end": 45.979,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "says",
+   "start": 46.019,
+   "end": 46.18,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she",
+   "start": 46.22,
+   "end": 46.321,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "doesn't",
+   "start": 46.361,
+   "end": 46.541,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know",
+   "start": 46.582,
+   "end": 46.662,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "how",
+   "start": 46.702,
+   "end": 46.783,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "she's",
+   "start": 46.823,
+   "end": 46.983,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "going",
+   "start": 47.003,
+   "end": 47.124,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 47.144,
+   "end": 47.184,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "pay",
+   "start": 47.224,
+   "end": 47.365,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "for",
+   "start": 47.425,
+   "end": 47.586,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "it.",
+   "start": 47.606,
+   "end": 47.666,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": true
+  },
+  {
+   "text": "What",
+   "start": 47.847,
+   "end": 47.927,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "do",
+   "start": 47.947,
+   "end": 47.988,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 48.008,
+   "end": 48.068,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "mean?",
+   "start": 48.088,
+   "end": 48.269,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "What",
+   "start": 48.791,
+   "end": 48.871,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "do",
+   "start": 48.892,
+   "end": 48.932,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "you",
+   "start": 48.952,
+   "end": 49.052,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "mean?",
+   "start": 49.072,
+   "end": 49.273,
+   "diarizacao": "SPEAKER_01",
+   "locutor": "L2",
+   "fim_de_frase": true
+  },
+  {
+   "text": "I",
+   "start": 50.277,
+   "end": 50.358,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "just",
+   "start": 50.398,
+   "end": 50.559,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "I",
+   "start": 50.639,
+   "end": 50.699,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L1",
+   "fim_de_frase": false
+  },
+  {
+   "text": "don't",
+   "start": 50.739,
+   "end": 50.88,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "know",
+   "start": 50.92,
+   "end": 51.061,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "how",
+   "start": 51.141,
+   "end": 51.242,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "to",
+   "start": 51.282,
+   "end": 51.382,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "even",
+   "start": 51.503,
+   "end": 51.683,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "make",
+   "start": 51.704,
+   "end": 51.844,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "a",
+   "start": 51.864,
+   "end": 51.904,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "payment",
+   "start": 51.945,
+   "end": 52.246,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "on",
+   "start": 52.326,
+   "end": 52.386,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": false
+  },
+  {
+   "text": "it.",
+   "start": 52.447,
+   "end": 52.507,
+   "diarizacao": "SPEAKER_00",
+   "locutor": "L2",
+   "fim_de_frase": true
+  }
+ ]
+}
