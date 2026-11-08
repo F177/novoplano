@@ -44,7 +44,7 @@ def is_interjection(text: str, interjections: set[str]) -> bool:
 
 def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path: Path,
           out: Path, eq: bool = True, phone: bool = True, interjections: bool = True,
-          nonverbal: bool = True) -> dict[str, Any]:
+          nonverbal: bool = True, phone_speakers: list[str] | None = None) -> dict[str, Any]:
     import soundfile as sf
 
     from workers.slice_dub import _loudnorm_mux
@@ -75,7 +75,8 @@ def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path:
         orig = voc[span(ln["start"], ln["end"])]
         if interjections and is_interjection(ln["source_text"], inter):
             kind[r["id"]] = "interjeicao"
-        elif phone and is_phone(orig, sr):
+        elif phone and (r["speaker"] in phone_speakers if phone_speakers
+                        else is_phone(orig, sr)):
             kind[r["id"]] = "telefone"
         else:
             kind[r["id"]] = "normal"
@@ -140,11 +141,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", required=True, type=Path)
     for flag in ("eq", "telefone", "interjeicao", "nao-verbal"):
         parser.add_argument(f"--sem-{flag}", action="store_true")
+    parser.add_argument("--telefone-locutor", action="append",
+                        help="filtro de telefone só nas falas deste locutor (em vez de detectar)")
     args = parser.parse_args(argv)
     words = args.words or ROOT / ".cache" / "t12" / "words" / f"{args.short}.words.json"
     summary = remix(args.work, args.short, args.report, args.mix, words, args.out,
                     eq=not args.sem_eq, phone=not args.sem_telefone,
-                    interjections=not args.sem_interjeicao, nonverbal=not args.sem_nao_verbal)
+                    interjections=not args.sem_interjeicao, nonverbal=not args.sem_nao_verbal,
+                    phone_speakers=args.telefone_locutor)
     print(json.dumps({k: v for k, v in summary.items() if k != "loudness_entrada"},
                      ensure_ascii=False))
 

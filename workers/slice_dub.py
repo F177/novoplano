@@ -558,7 +558,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
         female_ref: Path | None = None, only: list[str] | None = None,
         male_ref: Path | None = None, tags: bool = False, suffix: str = "",
         emotions_dir: Path | None = None, cfg_weight: float | None = None,
-        lora_dir: Path | None = None) -> None:
+        lora_dir: Path | None = None, gender_override: dict[str, str] | None = None) -> None:
     import librosa
     import numpy as np
     import soundfile as sf
@@ -597,6 +597,9 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
             heard = json.loads((emotions_dir / f"{short}.emotion.json").read_text(
                 encoding="utf-8"))["falas"]
         genders = _speaker_genders(lines, vocals, sr)
+        # Gênero informado por humano vence o F0: voz de telefone engana o F0 (o pai ao telefone
+        # do vídeo da dívida saiu "f", 2026-11-08).
+        genders.update({k: v for k, v in (gender_override or {}).items() if k in genders})
         pools = {g: list(v) for g, v in meta["pools"].items()}
         cast = {}
         for speaker in sorted(genders):

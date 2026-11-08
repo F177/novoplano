@@ -234,6 +234,8 @@ def build_parser() -> argparse.ArgumentParser:
     sd.add_argument("--emotions", type=Path, help="pasta com <short>.emotion.json")
     sd.add_argument("--cfg-weight", type=float, help="cfg_weight fixo (chatterbox-v3-orig)")
     sd.add_argument("--lora", type=Path, help="pasta com um LoRA por voz (kitten)")
+    sd.add_argument("--genero", action="append", default=[],
+                    help="SPEAKER_02=m: gênero informado vence o F0")
 
     vr = sub.add_parser("voice-refs", help="referências de voz candidatas (venv tts-voxcpm ou "
                         "tts-chatterbox)")
@@ -358,7 +360,8 @@ def main(argv: list[str] | None = None) -> None:
                       female_ref=args.female_ref, only=args.only,
                       male_ref=args.male_ref, tags=args.tags, suffix=args.suffix,
                       emotions_dir=args.emotions, cfg_weight=args.cfg_weight,
-                      lora_dir=args.lora)
+                      lora_dir=args.lora,
+                      gender_override=dict(g.split("=", 1) for g in args.genero))
     elif args.comando == "voice-refs":
         from workers import voice_refs_dev
 
