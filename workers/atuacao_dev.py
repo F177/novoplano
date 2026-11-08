@@ -77,35 +77,69 @@ def make_targets(out: Path) -> None:
               flush=True)
 
 
-def engine(targets: Path) -> tuple[Any, dict[str, Any]]:
-    """Motor para `slice_dub`: Chatterbox V3 pt-BR clona o trecho de atuação de cada fala e a
-    conversão de voz leva ao timbre-alvo do personagem. Venv `tts-cbv3`."""
+def critic_score(cer: float, p_pt: float, act: float, act_ref: float) -> float:
+    """Menor é melhor: pronúncia (erro de caracteres), cara de português e energia perto da do
+    trecho de atuação. Pesos escolhidos à mão, não calibrados (2026-11-08)."""
+    return 5.0 * cer + 5.0 * (1.0 - p_pt) + 0.2 * abs(act - act_ref)
+
+
+def engine(targets: Path, takes: int = 3) -> tuple[Any, dict[str, Any]]:
+    """Motor para `slice_dub`: Chatterbox V3 pt-BR clona o trecho de atuação de cada fala, a
+    conversão de voz leva ao timbre-alvo do personagem e um crítico escolhe a melhor de `takes`
+    tentativas (contra o "sotaque do nada" que o fundador ouviu). Venv `tts-cbv3`."""
     import os
     import sys
     import tempfile
 
+    import librosa
     import soundfile as sf
+    from faster_whisper import WhisperModel
 
     sys.path.insert(0, os.environ.get("CHATTERBOX_V3_SRC", "/workspace/cbv3_space"))
     from chatterbox.src.chatterbox.tts import ChatterboxTTS
     from chatterbox.src.chatterbox.vc import ChatterboxVC
 
+    from workers.a3_dev import activation
+    from workers.kitten_eval_dev import cer
     from workers.slice_dub import KITTEN_READY
+    from workers.yodas2_dev import prosody
 
     tts = ChatterboxTTS.from_pretrained("cuda")
     vc = ChatterboxVC.from_pretrained("cuda")
+    asr = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
+    log: list[dict[str, Any]] = []
+
+    def judge(wav: Any, sr: int, text: str, act_ref: float) -> dict[str, float]:
+        x16 = librosa.resample(wav, orig_sr=sr, target_sr=16000)
+        _, info = asr.transcribe(x16, language=None, condition_on_previous_text=False)
+        segs, _ = asr.transcribe(x16, language="pt", condition_on_previous_text=False)
+        m = {"cer": cer(text, " ".join(s.text for s in segs)),
+             "p_pt": dict(info.all_language_probs or []).get("pt", 0.0),
+             "ativacao": activation(prosody(wav, sr)) if len(wav) > sr // 2 else act_ref}
+        m["nota"] = critic_score(m["cer"], m["p_pt"], m["ativacao"], act_ref)
+        return m
 
     def synth(vid: str, texts: list[str], styles: list[dict[str, Any]]) -> tuple[list[Any], int]:
         outs = []
         with tempfile.TemporaryDirectory() as tmp:
             for i, (text, st) in enumerate(zip(texts, styles, strict=True)):
-                wav = tts.generate(text, audio_prompt_path=st["ref"], language_id="pt",
-                                   exaggeration=0.5, cfg_weight=0.5, temperature=0.8)
-                path = Path(tmp) / f"{i}.wav"
-                sf.write(path, wav.squeeze(0).cpu().numpy(), tts.sr)
-                outs.append(vc.generate(str(path), target_voice_path=str(targets / f"{vid}.wav"))
-                            .squeeze(0).numpy())
+                best = None
+                for k in range(takes):
+                    wav = tts.generate(text, audio_prompt_path=st["ref"], language_id="pt",
+                                       exaggeration=0.5, cfg_weight=0.5, temperature=0.8)
+                    path = Path(tmp) / f"{i}_{k}.wav"
+                    sf.write(path, wav.squeeze(0).cpu().numpy(), tts.sr)
+                    out = vc.generate(str(path), target_voice_path=str(targets / f"{vid}.wav"))
+                    out = out.squeeze(0).numpy()
+                    m = judge(out, vc.sr, text, st.get("ativacao_ref", 5.0))
+                    if best is None or m["nota"] < best[1]["nota"]:
+                        best = (out, m)
+                log.append({"voz": vid, "texto": text, **{k: round(v, 3)
+                                                          for k, v in best[1].items()}})
+                outs.append(best[0])
         return outs, vc.sr
 
-    return synth, {"tts": "Chatterbox V3 pt-BR (atuação) + ChatterboxVC (timbre)",
-                   "alvos": str(targets), "pools": {g: list(v) for g, v in KITTEN_READY.items()}}
+    return synth, {"tts": "Chatterbox V3 pt-BR (atuação) + ChatterboxVC (timbre) + crítico",
+                   "tentativas": takes, "criterio": "5·cer + 5·(1−p_pt) + 0,2·|ativação − ref|",
+                   "alvos": str(targets), "pools": {g: list(v) for g, v in KITTEN_READY.items()},
+                   "critico": log}

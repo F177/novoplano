@@ -642,6 +642,7 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
                               avoid={last.get(ln["speaker"], "")})
                 last[ln["speaker"]] = clip["id"]
                 styles_by_id[ln["id"]] = {"ref": clip["wav"], "ref_id": clip["id"],
+                                          "ativacao_ref": round(clip["ativacao"], 3),
                                           "z_original": round(zs.get(i, 0.0), 2),
                                           "z_trecho": round(clip["z"], 2)}
         if engine == "chatterbox-v3-orig":  # experimento B: trecho original de cada fala

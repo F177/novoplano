@@ -27,3 +27,13 @@ def test_bank_splits_gender_by_video_and_choose_matches_activation(tmp_path: Pat
     hot = choose(bank["m"], 2.0, avoid=set())
     assert hot["tom_semitons"] == max(c["tom_semitons"] for c in bank["m"])
     assert choose(bank["m"], 2.0, avoid={hot["id"]})["id"] != hot["id"]
+
+
+def test_critic_prefers_clear_portuguese_close_to_reference_energy() -> None:
+    from workers.atuacao_dev import critic_score
+
+    good = critic_score(cer=0.02, p_pt=0.99, act=5.0, act_ref=5.2)
+    accent = critic_score(cer=0.02, p_pt=0.60, act=5.0, act_ref=5.2)
+    mumbled = critic_score(cer=0.30, p_pt=0.99, act=5.0, act_ref=5.2)
+    flat = critic_score(cer=0.02, p_pt=0.99, act=3.0, act_ref=5.2)
+    assert good < flat < accent and good < mumbled
