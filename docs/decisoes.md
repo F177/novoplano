@@ -1,5 +1,48 @@
 # Decisões
 
+## 2026-11-08 — Diagnóstico e piloto automático
+
+**Pedido do fundador.** "Quero resolver esse projeto logo; faça no piloto automático, sem
+precisar de mim para dizer o que fazer, tomar decisões ou buscar dados."
+
+**Diagnóstico.**
+- Feito: corte em falas (frase), roteiro por LLM (Gemma 4 31B, sem queixa de tradução), timing de
+  início fixo, separação (RoFormer), mixagem simples, marca d'água, ferramentas de escuta.
+- Bloqueio principal: **a voz** (naturalidade, emoção, qualidade). Achados que valem: o motor não
+  é o gargalo; a energia da referência passa para a fala (E1-a: 11 de 12 com referência animada
+  clara; a confirmar); a qualidade vem junto com a atuação da referência (E1-d); misturar timbre
+  de uma pessoa com atuação de outra quebra o modelo (E1-b); LoRA com pouco dado piora.
+- Segundo problema: **locutores**. A diarização acerta o número de locutores em 6 dos 20 Shorts
+  de dev (12 a menos, 2 a mais); pessoa errada recebe voz errada (o pai ao telefone virou "a
+  mulher").
+- Nunca medido: o que o clipper aceita (T1.2c) e a leitura cega do roteiro (T1.3).
+
+**Plano (piloto automático).**
+- **A1 — Locutores.** Medir e melhorar a contagem de locutores nos 20 de dev contra o rótulo
+  humano (limiar de agrupamento do pyannote e alternativas abertas), mais detecção de voz de
+  telefone como locutor separado.
+- **A2 — Biblioteca v0 sem gravação.** Vozes prontas com licença ok (KittenTTS 2, Kokoro,
+  Chatterbox) em vez de clones de gravações amadoras (o timbre pronto teve as maiores notas cegas).
+- **A3 — Banco de atuação sintético.** Cada voz gera os próprios trechos calmo/animado/bravo,
+  limpos, com os controles do próprio modelo; cada fala usa o trecho cuja energia casa com a
+  original (consequência do E1-a e do E1-d, sem gravar ninguém).
+- **A4 — Dublar os 5 Shorts da fatia** com A1–A3, QA automático (erro de transcrição, cara de
+  português, estouro, energia original × dublada).
+- **B — Uma sessão do fundador (~20 min):** pares cegos A4 × melhor versão atual + rótulo de três
+  valores. Se não vencer, protótipo de voice-over (estilo ONU) entra na mesma sessão.
+- **C — 20 Shorts de dev → Portão 1** (≥ 50% publicáveis, rótulo do fundador) + pacote pronto
+  para clippers.
+
+**Regras do piloto automático.**
+- Decido as escolhas técnicas pelas regras já registradas (licença, invariantes, uma variável por
+  experimento, decisão escrita antes) e registro cada uma aqui.
+- Métricas automáticas só fazem triagem; a decisão de qualidade continua sendo a escuta cega do
+  fundador (CLAUDE.md), juntada em poucas sessões curtas.
+- Ligo e desligo Pods pela API do RunPod; teto de **US$ 5 por dia** de GPU; Pod desligado ao fim
+  de cada bloco.
+- Só chamo o fundador para: sessões de escuta, consentimento e assuntos legais, dinheiro acima do
+  teto, e contato com clippers.
+
 ## 2026-11-07 — Reavaliação da voz: parar de explorar, diagnosticar, banco de atuação do YODAS2
 
 **Contexto.** Dois dias e ~40 versões do vídeo da dívida (`mS13Z_za4t0`, ~6 h de A40): Qwen3-TTS,
