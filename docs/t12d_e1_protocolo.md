@@ -53,3 +53,16 @@ Triagem automática (não decide): emoção pelo Gemma 4 12B, variação de tom 
 ## Custo previsto
 
 Setup e dados: ~30 min de A40. Síntese: 96 clipes, ~5 min. Gemma: ~5 min. Escuta: ~20 min.
+
+## Emendas durante a execução (2026-11-08)
+
+- **Pares trocados antes da escuta**, como previsto: dos 4 pares escolhidos pela máquina, o
+  fundador achou contraste claro só no par 0. A escolha automática (emoção do Gemma + ativação)
+  não basta; o fundador escolheu 0, 5, 6, 10 e 14 entre 16 candidatos.
+- **E1-b inválido, por método:** o condicionamento separado (timbre do fundador + tokens de
+  atuação de outra pessoa) faz o Chatterbox V3 balbuciar fora do português: erro de caracteres
+  49–60% e 34 de 60 clipes não reconhecidos como pt (E1-a: 2–4% e 4 de 60). Não testa a hipótese.
+  Os vídeos 11, 12, 14, 18 e 22 de 2026-11-07 usaram o mesmo método.
+- **Fundador tirou o próprio timbre do teste.** A escuta fica só no E1-a, sem o par 6 (referência
+  ruidosa, 30% de erro): 24 pares, sessão `final_e1a`. Regra de decisão inalterada (≥ 15 de 20
+  sem empate, ou o mesmo p com outro número de pares).

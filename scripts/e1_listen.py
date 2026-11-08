@@ -81,15 +81,19 @@ def summarize(pairs: list[dict[str, Any]], labels: list[dict[str, Any]]) -> dict
 
 
 class Session:
-    def __init__(self, folder: Path, seed: int = 0) -> None:
+    def __init__(self, folder: Path, seed: int = 0, exps: list[str] | None = None,
+                 exclude: list[int] | None = None, name: str | None = None) -> None:
         self.folder = folder
         clips = json.loads((folder / "clipes.json").read_text(encoding="utf-8"))["clipes"]
+        clips = [c for c in clips if (not exps or c["exp"] in exps)
+                 and c["locutor"] not in (exclude or [])]
         for c in clips:  # o Pod grava caminhos dele; aqui valem os da pasta local
             c["wav"] = str(folder / c["exp"] / Path(c["wav"]).name)
         self.pairs = build_pairs(clips, seed)
         LABELS.mkdir(parents=True, exist_ok=True)
-        self.labels_path = LABELS / f"{folder.name}.jsonl"
-        (LABELS / f"{folder.name}.mapping.json").write_text(json.dumps(
+        name = name or folder.name
+        self.labels_path = LABELS / f"{name}.jsonl"
+        (LABELS / f"{name}.mapping.json").write_text(json.dumps(
             [{k: v for k, v in p.items() if k != "wav"} for p in self.pairs],
             ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -163,8 +167,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8768)
     parser.add_argument("--resultado", action="store_true")
+    parser.add_argument("--exp", action="append", help="só estes experimentos (e1a, e1b)")
+    parser.add_argument("--sem-locutor", action="append", type=int, default=[])
+    parser.add_argument("--sessao", help="nome da sessão (padrão: nome da pasta)")
     args = parser.parse_args(argv)
-    session = Session(args.pasta)
+    session = Session(args.pasta, exps=args.exp, exclude=args.sem_locutor, name=args.sessao)
     if args.resultado:
         print(json.dumps(summarize(session.pairs, session.labels()), ensure_ascii=False,
                          indent=1))
