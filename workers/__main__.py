@@ -189,6 +189,31 @@ def build_parser() -> argparse.ArgumentParser:
     e1.add_argument("-n", type=int, default=4)
     e1.add_argument("--locutor", action="append", type=int, help="synth-d: só estes")
 
+    ds = sub.add_parser("diar-sweep", help="A1: limiar de agrupamento do pyannote (venv asr)")
+    ds.add_argument("--audio-dir", required=True, type=Path)
+    ds.add_argument("--out", required=True, type=Path)
+    ds.add_argument("--set", action="append", required=True, help="threshold=0.5,Fb=0.3")
+
+    a3 = sub.add_parser("a3", help="A3: banco de atuação sintético (venv tts-kitten)")
+    a3.add_argument("--out", required=True, type=Path)
+    a3.add_argument("--voice", action="append")
+
+    mo = sub.add_parser("mos", help="UTMOSv2 + Audiobox Aesthetics por clipe (venv mos)")
+    mo.add_argument("--dir", required=True, type=Path, help="pasta com .wav (recursivo)")
+    mo.add_argument("--out", required=True, type=Path)
+
+    ju = sub.add_parser("judge", help="juiz de naturalidade pt-BR (real × sintético)")
+    ju.add_argument("etapa", choices=["synth-kitten", "synth-chatterbox", "train", "score"])
+    ju.add_argument("--manifest", type=Path, help="frases reais do YODAS2")
+    ju.add_argument("--synth", action="append", type=Path, help="train: manifests sintéticos")
+    ju.add_argument("--dir", type=Path, help="score: pasta com .wav (recursivo)")
+    ju.add_argument("--model", type=Path, help="score: pasta do juiz")
+    ju.add_argument("--out", required=True, type=Path)
+
+    a3b = sub.add_parser("a3b", help="A3b: gerador que varia a atuação mantendo a voz")
+    a3b.add_argument("motor", choices=["chatterbox", "voxcpm"])
+    a3b.add_argument("--out", required=True, type=Path)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -288,6 +313,34 @@ def main(argv: list[str] | None = None) -> None:
             e1_dev.synth(args.pairs, args.founder_ref, args.out)
         else:
             e1_dev.synth_d(args.pairs, args.out, args.locutor)
+    elif args.comando == "diar-sweep":
+        from workers import diar_sweep_dev
+
+        diar_sweep_dev.run(args.audio_dir, args.out, args.set, os.environ["HF_TOKEN"])
+    elif args.comando == "a3":
+        from workers import a3_dev
+        from workers.e1_dev import LINES
+
+        a3_dev.run(args.out, LINES, args.voice)
+    elif args.comando == "mos":
+        from workers import mos_dev
+
+        mos_dev.run(sorted(args.dir.rglob("*.wav")), args.out)
+    elif args.comando == "judge":
+        from workers import judge_dev
+
+        if args.etapa == "synth-kitten":
+            judge_dev.synth_kitten(args.manifest, args.out)
+        elif args.etapa == "synth-chatterbox":
+            judge_dev.synth_chatterbox(args.manifest, args.out)
+        elif args.etapa == "train":
+            judge_dev.train(args.manifest, args.synth, args.out)
+        else:
+            judge_dev.score(args.model, sorted(args.dir.rglob("*.wav")), args.out)
+    elif args.comando == "a3b":
+        from workers import a3b_dev
+
+        a3b_dev.run(args.motor, args.out)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 

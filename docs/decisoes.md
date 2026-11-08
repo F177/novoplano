@@ -1,5 +1,29 @@
 # Decisões
 
+## 2026-11-08 — Piloto automático, rodada 1: locutores, juízes, banco sintético
+
+**A1 — locutores.** Varredura do agrupamento do pyannote Community-1 (limiar 0,3–0,7; Fa 0,07–0,3;
+Fb 0,05–0,8) nos 20 Shorts de dev contra o número de locutores rotulado pelo fundador: o melhor
+ponto acerta 7 de 20 (padrão: 6). Mexer nos parâmetros só troca "a menos" por "a mais". Decisão:
+parâmetros no padrão; próximo candidato é outro diarizador (Sortformer v2, CC-BY-4.0).
+
+**Juízes de naturalidade de mercado.** UTMOSv2 (MIT) e Audiobox Aesthetics (CC-BY-4.0) têm licença
+ok, mas **discordam** do fundador nas 136 notas cegas de timbre: Spearman por voz −0,50 (UTMOS),
+−0,71 (CE), −0,79 (PQ). Decisão: não entram como critério. Ficam como triagem só as medidas que
+concordaram com ele: expressividade (variação de tom/6 + de energia/3: 17 de 21 pares do E1-a),
+pronúncia (erro de caracteres do Whisper) e probabilidade de português. Em construção: juiz
+próprio pt-BR, fala real (YODAS2) × sintética com os mesmos textos, HuBERT-large (Apache-2.0).
+
+**A3 — banco de atuação sintético com o KittenTTS 2.** As 6 vozes prontas em português pronunciam
+bem (erro 0–4%) e o Whisper as reconhece como português (0,97–1,0): o "sotaque chinês" veio dos
+clones e do LoRA. Mas as etiquetas `[excited]`/`[angry]` não mudam a ativação das referências
+geradas. Decisão: o Kitten não serve como gerador do banco; A3b testa Chatterbox V3 (exagero) e
+VoxCPM2 (instrução) com critério escrito antes (ativação sobe com o tom pedido, erro < 5%).
+
+**Construir um modelo de voz próprio do zero:** não agora. Exigiria 10–100 mil horas de fala limpa;
+o YODAS pt é áudio de YouTube (e a qualidade da saída segue a da entrada, E1-d). Ordem: juiz →
+melhor ponto de partida com modelos abertos → ajuste fino com dado limpo e expressivo.
+
 ## 2026-11-08 — Diagnóstico e piloto automático
 
 **Pedido do fundador.** "Quero resolver esse projeto logo; faça no piloto automático, sem
