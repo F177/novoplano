@@ -272,15 +272,23 @@ def _watermark(marker: Any, wav: Any, sr: int) -> Any:
     return (wav + np.pad(wm, (0, max(0, len(wav) - len(wm))))[: len(wav)]).astype(np.float32)
 
 
+LIMIT_LINEAR = 0.891  # −1 dBFS
+
+
 def _loudnorm_mux(video: Path, mix: Path, out: Path) -> dict[str, Any]:
-    """Remux com loudnorm linear em duas passadas: -14 LUFS, -1 dBTP, sem compressão."""
+    """Remux em −14 LUFS: ganho linear medido em uma passada + limitador de picos em −1 dBFS.
+
+    O mix chega em ponto flutuante (sem teto). Antes de 2026-11-08 ele era gravado em 16 bits
+    depois de somar fundo e voz no nível de um original já masterizado alto (−10 LUFS): 1.270 a
+    14.661 amostras cortadas por vídeo, distorção gravada antes da normalização.
+    """
     probe = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(mix), "-af",
                             "loudnorm=I=-14:TP=-1:LRA=20:print_format=json", "-f", "null", "-"],
                            capture_output=True, text=True, check=True).stderr
     m = json.loads(probe[probe.rindex("{"):probe.rindex("}") + 1])
-    af = (f"loudnorm=I=-14:TP=-1:LRA=20:linear=true:measured_I={m['input_i']}:"
-          f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
-          f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+    gain_db = -14.0 - float(m["input_i"])
+    af = (f"volume={gain_db:.2f}dB,"
+          f"alimiter=limit={LIMIT_LINEAR}:attack=5:release=50:level=false")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(mix), "-map", "0:v",
                     "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                     "-af", af, str(out)], check=True)
@@ -694,7 +702,8 @@ def run(work_dir: Path, script_tag: str, out_dir: Path, engine: str = "qwen",
 
         tag = f"{short}.{engine}{suffix}"
         mix_path = out_dir / f"{tag}.mix.wav"
-        sf.write(mix_path, mne + dub[:, None], OUT_SR)
+        sf.write(mix_path, mne + dub[:, None], OUT_SR, subtype="FLOAT")  # sem teto: nada cortado
+        sf.write(out_dir / f"{tag}.voz.wav", dub, OUT_SR, subtype="FLOAT")
         loud = _loudnorm_mux(work_dir / "video" / f"{short}.mp4", mix_path,
                              out_dir / f"{tag}.dub.mp4")
         summary = {

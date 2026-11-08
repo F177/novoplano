@@ -123,7 +123,7 @@ def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path:
         bed = out_dub.copy()
         if original_db is not None:  # voice-over: a voz original fica audível por baixo
             bed = bed + voc[:n] * float(10 ** (original_db / 20))
-        sf.write(wav, mne[:n] + bed[:, None], sr)
+        sf.write(wav, mne[:n] + bed[:, None], sr, subtype="FLOAT")
         loud = _loudnorm_mux(work / "video" / f"{short}.mp4", wav, out)
     summary = {"origem": str(mix_path), "eq_por_locutor": curves,
                "telefone": [i for i, k in kind.items() if k == "telefone"],
