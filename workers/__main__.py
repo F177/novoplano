@@ -222,6 +222,14 @@ def build_parser() -> argparse.ArgumentParser:
     al = sub.add_parser("alvos", help="vozes-alvo da conversão (venv tts-kitten)")
     al.add_argument("--out", required=True, type=Path)
 
+    e2 = sub.add_parser("e2", help="escada de qualidade por etapa (venv tts-kitten)")
+    e2.add_argument("--out", required=True, type=Path)
+
+    en = sub.add_parser("enhance", help="realce da voz dublada (venv enh-re ou enh-lava)")
+    en.add_argument("modelo", choices=["resemble", "lava"])
+    en.add_argument("--wav", action="append", required=True, type=Path)
+    en.add_argument("--out", required=True, type=Path)
+
     sd = sub.add_parser("slice-dub", help="dublagem da fatia ponta a ponta (venv tts, T1.2b)")
     sd.add_argument("--work", required=True, type=Path)
     sd.add_argument("--script", required=True, help="tag do roteiro em <work>/script/")
@@ -362,6 +370,15 @@ def main(argv: list[str] | None = None) -> None:
         from workers import atuacao_dev
 
         atuacao_dev.make_targets(args.out)
+    elif args.comando == "e2":
+        from workers import e2_dev
+        from workers.e1_dev import LINES
+
+        e2_dev.run([text for _, text in LINES[:4]], args.out)
+    elif args.comando == "enhance":
+        from workers import enhance_dev
+
+        enhance_dev.run(args.modelo, args.wav, args.out)
     elif args.comando == "slice-dub":
         from workers import slice_dub
 

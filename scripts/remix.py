@@ -45,7 +45,7 @@ def is_interjection(text: str, interjections: set[str]) -> bool:
 def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path: Path,
           out: Path, eq: bool = True, phone: bool = True, interjections: bool = True,
           nonverbal: bool = True, phone_speakers: list[str] | None = None,
-          original_db: float | None = None) -> dict[str, Any]:
+          original_db: float | None = None, voice_track: Path | None = None) -> dict[str, Any]:
     import soundfile as sf
 
     from workers.slice_dub import _loudnorm_mux
@@ -58,6 +58,14 @@ def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path:
         raise ValueError(f"mix em {mix_sr} Hz, stems em {sr} Hz")
     n = min(len(mix), len(mne))
     dub = (mix[:n] - mne[:n]).mean(axis=1)
+    if voice_track is not None:  # voz dublada substituta (ex.: depois de um realce de fala)
+        import librosa
+
+        alt, alt_sr = sf.read(voice_track, dtype="float32", always_2d=True)
+        alt = alt.mean(axis=1)
+        if alt_sr != sr:
+            alt = librosa.resample(alt, orig_sr=alt_sr, target_sr=sr)
+        dub = np.pad(alt, (0, max(0, n - len(alt))))[:n]
     report = json.loads(report_path.read_text(encoding="utf-8"))
     lines = {ln["id"]: ln for ln in json.loads(
         (work / "lines" / f"{short}.lines.json").read_text(encoding="utf-8"))["lines"]}
@@ -145,6 +153,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", required=True, type=Path)
     for flag in ("eq", "telefone", "interjeicao", "nao-verbal"):
         parser.add_argument(f"--sem-{flag}", action="store_true")
+    parser.add_argument("--voz", type=Path, help="voz dublada substituta (wav)")
     parser.add_argument("--original-db", type=float,
                         help="voice-over: soma a voz original neste nível (ex.: -12)")
     parser.add_argument("--telefone-locutor", action="append",
@@ -154,7 +163,8 @@ def main(argv: list[str] | None = None) -> None:
     summary = remix(args.work, args.short, args.report, args.mix, words, args.out,
                     eq=not args.sem_eq, phone=not args.sem_telefone,
                     interjections=not args.sem_interjeicao, nonverbal=not args.sem_nao_verbal,
-                    phone_speakers=args.telefone_locutor, original_db=args.original_db)
+                    phone_speakers=args.telefone_locutor, original_db=args.original_db,
+                    voice_track=args.voz)
     print(json.dumps({k: v for k, v in summary.items() if k != "loudness_entrada"},
                      ensure_ascii=False))
 
