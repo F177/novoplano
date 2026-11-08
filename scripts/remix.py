@@ -44,7 +44,8 @@ def is_interjection(text: str, interjections: set[str]) -> bool:
 
 def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path: Path,
           out: Path, eq: bool = True, phone: bool = True, interjections: bool = True,
-          nonverbal: bool = True, phone_speakers: list[str] | None = None) -> dict[str, Any]:
+          nonverbal: bool = True, phone_speakers: list[str] | None = None,
+          original_db: float | None = None) -> dict[str, Any]:
     import soundfile as sf
 
     from workers.slice_dub import _loudnorm_mux
@@ -119,7 +120,10 @@ def remix(work: Path, short: str, report_path: Path, mix_path: Path, words_path:
 
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "mix.wav"
-        sf.write(wav, mne[:n] + out_dub[:, None], sr)
+        bed = out_dub.copy()
+        if original_db is not None:  # voice-over: a voz original fica audível por baixo
+            bed = bed + voc[:n] * float(10 ** (original_db / 20))
+        sf.write(wav, mne[:n] + bed[:, None], sr)
         loud = _loudnorm_mux(work / "video" / f"{short}.mp4", wav, out)
     summary = {"origem": str(mix_path), "eq_por_locutor": curves,
                "telefone": [i for i, k in kind.items() if k == "telefone"],
@@ -141,6 +145,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", required=True, type=Path)
     for flag in ("eq", "telefone", "interjeicao", "nao-verbal"):
         parser.add_argument(f"--sem-{flag}", action="store_true")
+    parser.add_argument("--original-db", type=float,
+                        help="voice-over: soma a voz original neste nível (ex.: -12)")
     parser.add_argument("--telefone-locutor", action="append",
                         help="filtro de telefone só nas falas deste locutor (em vez de detectar)")
     args = parser.parse_args(argv)
@@ -148,7 +154,7 @@ def main(argv: list[str] | None = None) -> None:
     summary = remix(args.work, args.short, args.report, args.mix, words, args.out,
                     eq=not args.sem_eq, phone=not args.sem_telefone,
                     interjections=not args.sem_interjeicao, nonverbal=not args.sem_nao_verbal,
-                    phone_speakers=args.telefone_locutor)
+                    phone_speakers=args.telefone_locutor, original_db=args.original_db)
     print(json.dumps({k: v for k, v in summary.items() if k != "loudness_entrada"},
                      ensure_ascii=False))
 
