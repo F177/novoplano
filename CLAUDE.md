@@ -90,7 +90,7 @@ Modelos marcados "candidato" ainda não foram validados; a escolha final sai das
 
 ## Biblioteca de vozes (elenco)
 
-- **Origem das vozes, em ordem:** (a) vozes **desenhadas por modelo** (Qwen3-TTS VoiceDesign, Apache-2.0), sem pessoa real por trás; (b) mais tarde, vozes **gravadas por pessoas reais sob contrato** de cessão de voz para síntese, com escopo, remuneração e revogação. Nunca use a voz de uma pessoa real sem contrato.
+
 - **Formato:** `assets/voices/library/<voice_id>/meta.json` + `refs/<estilo>.wav`. `meta.json` traz gênero percebido, faixa etária, F0 médio, embedding de timbre, energia, registro (casual, narração, hype), estilos disponíveis, origem e licença.
 - **Estilos por voz:** pelo menos `neutro`, `animado` e `intenso`. Referência neutra puxa a entrega para o neutro (achado do repo anterior), então a emoção vem da referência de estilo escolhida por fala.
 - **Casting:** cada locutor da diarização recebe uma voz por gênero, idade, F0, energia e tipo de conteúdo. Dois locutores do mesmo Short nunca recebem a mesma voz. O elenco de um canal é persistido e reaproveitado entre vídeos. O usuário pode trocar.

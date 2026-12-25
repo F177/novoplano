@@ -1,0 +1,242 @@
+[
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "neutra",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 0
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "curta",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 1
+ },
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "indignacao",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 2
+ },
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "riso",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 3
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "riso",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 4
+ },
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "empolgacao",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 5
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "indignacao",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 6
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "curta",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 7
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "riso",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 8
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "indignacao",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 9
+ },
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "curta",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 10
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "neutra",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 11
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "bronca",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 12
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "bronca",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 13
+ },
+ {
+  "exp": "e1d",
+  "locutor": 0,
+  "fala": "bronca",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 14
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "empolgacao",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 15
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "neutra",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 16
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "empolgacao",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 17
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "indignacao",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 18
+ },
+ {
+  "exp": "e1d",
+  "locutor": 10,
+  "fala": "riso",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 19
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "bronca",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 20
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "empolgacao",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 21
+ },
+ {
+  "exp": "e1d",
+  "locutor": 14,
+  "fala": "curta",
+  "lados": {
+   "1": "inteira",
+   "2": "separada"
+  },
+  "i": 22
+ },
+ {
+  "exp": "e1d",
+  "locutor": 5,
+  "fala": "neutra",
+  "lados": {
+   "1": "separada",
+   "2": "inteira"
+  },
+  "i": 23
+ }
+]
